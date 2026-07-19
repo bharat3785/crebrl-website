@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+        --background: #FAF7F2;
+        --foreground: #1C1917;
+        --primary: #8C6239;
+        --primary-foreground: #FAF7F2;
+        --secondary: #EFECE6;
+        --secondary-foreground: #1C1917;
+        --tertiary: #8C6239;
+        --muted: #F5F0E6;
+        --muted-foreground: #706A60;
+        --accent: #E8DFD4;
+        --accent-foreground: #1C1917;
+        --card: #FFFFFF;
+        --card-foreground: #1C1917;
+        --destructive: #DC2626;
+        --border: #E5E0D8;
+        --input: #E5E0D8;
+        --ring: #8C6239;
+        --radius: 0.5rem;
+        --font-sans: Plus Jakarta Sans, Inter, sans-serif;
+        --font-heading: Playfair Display, Georgia, serif;
+        --font-mono: JetBrains Mono, monospace;
+        --shadow-offset-x: 0;
+        --shadow-offset-y: 10;
+        --shadow-blur: 30;
+        --shadow-spread: -8;
+        --shadow-color: rgba(15, 23, 42, 0.12);
+        }
+
+  .dark {
+    --background: 224 71.4% 4.1%;
+    --foreground: 210 20% 98%;
+    --card: 224 71.4% 4.1%;
+    --card-foreground: 210 20% 98%;
+    --popover: 224 71.4% 4.1%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 263.4 70% 50.4%;
+    --primary-foreground: 210 20% 98%;
+    --secondary: 215 27.9% 16.9%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 215 27.9% 16.9%;
+    --muted-foreground: 217.9 10.6% 64.9%;
+    --accent: 215 27.9% 16.9%;
+    --accent-foreground: 210 20% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 20% 98%;
+    --border: 215 27.9% 16.9%;
+    --input: 215 27.9% 16.9%;
+    --ring: 263.4 70% 50.4%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root {
+    min-height: 100vh;
+  }
+}

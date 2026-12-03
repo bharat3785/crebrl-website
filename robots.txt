@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /assets/rithm/
+
+Sitemap: https://crebrl.ai/sitemap.xml

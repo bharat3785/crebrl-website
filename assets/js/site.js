@@ -139,7 +139,7 @@
         wStop(); wPick(n); wTabs[n].focus(); e.preventDefault();
       });
     });
-    /* A link such as services.html#rescue opens that choice; data-manual turns off auto-play */
+    /* A link such as /services#rescue opens that choice; data-manual turns off auto-play */
     var openHash = function () {
       var h = location.hash.slice(1);
       wTabs.forEach(function (t, k) { if (h && t.id === h) { wStop(); wPick(k); } });
@@ -435,17 +435,19 @@
   }
   /* leaving for another page: go to the top first, so a host that carries the scroll position
      across pages carries zero */
+  /* '/services', '/services.html' and '/index.html' all name the same pages as the clean URLs do */
+  var cleanPath = function (p) { return p.replace(/\/index(\.html)?$/, '/').replace(/\.html$/, ''); };
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a || a.target === '_blank' || a.origin !== location.origin || a.hash || e.defaultPrevented) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-    if (a.pathname === location.pathname) return;
+    if (cleanPath(a.pathname) === cleanPath(location.pathname)) return;
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   });
-  var here = location.pathname.split('/').pop() || 'index.html';
+  var here = cleanPath(location.pathname);
   document.querySelectorAll('.site-header a[href], .site-footer a[href]').forEach(function (a) {
     var h = a.getAttribute('href');
-    if (a.hasAttribute('data-home') || h.indexOf('#') > -1 || h !== here) return;
+    if (a.hasAttribute('data-home') || h.indexOf('#') > -1 || a.origin !== location.origin || cleanPath(a.pathname) !== here) return;
     a.addEventListener('click', function (e) {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
@@ -453,7 +455,7 @@
   });
 
   /* The logo always leads to the top of the home page. Already there: scroll up instead of reloading. */
-  var onHome = /(^|\/)(index\.html)?$/.test(location.pathname);
+  var onHome = cleanPath(location.pathname) === '/';
   document.querySelectorAll('a[data-home]').forEach(function (a) {
     a.addEventListener('click', function (e) {
       if (!onHome) return;

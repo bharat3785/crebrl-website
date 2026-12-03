@@ -1,6 +1,13 @@
 /* Splash: the mark draws itself for five seconds whenever the site is opened or refreshed.
    Moving between pages through the site's own links (or back/forward) skips it.
    Loaded in <head> so the page never shows before the splash does. */
+/* Clean URLs: a legacy .html address is replaced with its extensionless form, keeping query and hash. */
+(function () {
+  var p = location.pathname, c = p;
+  if (/\/index(\.html)?$/.test(p)) c = p.replace(/index(\.html)?$/, '');
+  else if (/\.html$/.test(p)) c = p.replace(/\.html$/, '');
+  if (c !== p) { location.replace(c + location.search + location.hash); }
+})();
 (function () {
   var d = document.documentElement, KEY = 'crebrl-nav', viaLink = false, store = true;
   /* remember, just before leaving, that the next page was reached through one of our own links */
@@ -19,7 +26,7 @@
   if (nav && nav.type === 'back_forward') return;
   if (nav && nav.type === 'reload') viaLink = false;
   /* no storage available: show it on the home page only */
-  if (!store && !/(^|\/)(index\.html)?$/.test(location.pathname)) return;
+  if (!store && !/(^|\/)(index(\.html)?)?$/.test(location.pathname)) return;
   if (viaLink) return;
   d.classList.add('splash-on');
   var stop = function (e) { e.preventDefault(); e.stopImmediatePropagation(); };

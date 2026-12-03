@@ -1,10 +1,10 @@
-/* CrebrlAI — crebrl.ai. No third-party scripts, no cookies, no tracking. */
+/* CrebrlAI — crebrl.ai. No third-party scripts except Google Analytics; no advertising trackers. */
 (function () {
   'use strict';
 
   /* Form backend: Formspree forwards each submission to the founders by email. */
   var FORM_ENDPOINT = 'https://formspree.io/f/mzdqkkpy';
-  var NOTICE_VERSION = '2026-11-12';
+  var NOTICE_VERSION = '2026-12-03';
 
   var root = document.documentElement;
   root.classList.remove('no-js');

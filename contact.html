@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self' https://formspree.io; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com 'sha256-+URT5dMNOToPAKPpAyJ7+MTGsoKQP2afsLm1XgIdHFU='; font-src 'self'; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; form-action 'self'; base-uri 'self'; object-src 'none'">
+<!-- Google tag -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WVHHJ79Q"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google tag -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Talk to CrebrlAI</title>
 <meta name="description" content="Tell us about your contracts. Our experts reply within one working day.">
@@ -79,7 +88,7 @@
         <summary>How we use your details</summary>
         <ul>
           <li><b>Who:</b> CrebrlAI Private Limited, with CrebrlAI LLC for US enquiries.</li>
-          <li><b>What:</b> only the fields above. No cookies, no tracking.</li>
+          <li><b>What:</b> only the fields above. Visits are measured by Google Analytics, as explained in our privacy notice.</li>
           <li><b>Why:</b> to reply to this enquiry and follow up on it. Nothing else, no marketing.</li>
           <li><b>How long:</b> 12 months after our last exchange, then deleted.</li>
           <li><b>Your rights:</b> access, correct, erase or withdraw consent at any time at <a href="mailto:privacy@crebrl.ai">privacy@crebrl.ai</a>.</li>
@@ -106,7 +115,7 @@
     </nav>
   </div>
   <p class="fx-word" data-word aria-hidden="true">Crebrl<span>AI</span></p>
-  <div class="wrap fx-base"><span>© <span id="year">2026</span> CrebrlAI</span><span class="fx-legal"><a href="privacy.html">Privacy notice</a><a href="terms.html">Website terms</a></span><span>No cookies. No trackers. Outside requests only when you send a form.</span></div>
+  <div class="wrap fx-base"><span>© <span id="year">2026</span> CrebrlAI</span><span class="fx-legal"><a href="privacy.html">Privacy notice</a><a href="terms.html">Website terms</a></span><span>We use Google Analytics to measure visits. No advertising trackers.</span></div>
 </footer>
 </body>
 </html>

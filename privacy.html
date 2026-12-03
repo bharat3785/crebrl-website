@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self' https://formspree.io; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com 'sha256-+URT5dMNOToPAKPpAyJ7+MTGsoKQP2afsLm1XgIdHFU='; font-src 'self'; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; form-action 'self'; base-uri 'self'; object-src 'none'">
+<!-- Google tag -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WVHHJ79Q"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<!-- End Google tag -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Privacy notice — CrebrlAI</title>
 <meta name="description" content="How CrebrlAI handles the personal data you give us through crebrl.ai.">
@@ -33,9 +42,9 @@
 <section class="paper pad">
   <div class="wrap">
     <div class="legal">
-      <p class="eyebrow">Privacy notice · Version 2026-11-12</p>
+      <p class="eyebrow">Privacy notice · Version 2026-12-03</p>
       <h1 class="h-1">How we handle what you tell us.</h1>
-      <p class="lead">Short version: this website doesn't use cookies, analytics or any third-party scripts, fonts or embeds. The only personal data we collect is what you type into our forms or send us by email, and we use it only to reply to you.</p>
+      <p class="lead">Short version: this website uses Google Analytics to count visits, and nothing else that tracks you: no advertising, no social media pixels, no third-party fonts or embeds. The only personal data we collect directly is what you type into our forms or send us by email, and we use it only to reply to you.</p>
 
       <h2>1. Who we are</h2>
       <p>This website, crebrl.ai, is run by <strong>CrebrlAI Private Limited</strong>, 406, Spacia Coworking, Yashda Business Zone, Baner, Pune 411045, India (CIN <span class="todo">TO CONFIRM</span>). For the purposes of India's Digital Personal Data Protection Act, 2023 (DPDP Act), CrebrlAI Private Limited is the <em>data fiduciary</em> for personal data collected through this site. Where your enquiry concerns work in the United States, we share it with our affiliate <strong>CrebrlAI LLC</strong>, a Delaware company (registered address <span class="todo">TO CONFIRM</span>), which uses it for the same purpose.</p>
@@ -48,20 +57,21 @@
           <tr><td>“Tell me first” form</td><td>Name, work email, company (optional), consent time and notice version</td><td>To send one email when we unveil our platform</td><td>Deleted 30 days after that email, or when you withdraw. If we haven't unveiled within 18 months of your sign-up, we delete it then.</td></tr>
           <tr><td>Rights request form</td><td>Name, email, the request you make</td><td>To act on your request and keep a record that we did</td><td>3 years, as evidence that we handled it</td></tr>
           <tr><td>Email to us</td><td>Whatever you include</td><td>To reply</td><td>As for the contact form</td></tr>
+          <tr><td>Every page</td><td>Google Analytics: a random identifier stored in a cookie, the pages you view, your approximate location derived from your IP address, and your device and browser type</td><td>To count visits and see which pages are read, so we can improve the site</td><td>Cookies for up to two years; reports in our Analytics account for up to 14 months</td></tr>
         </tbody>
       </table></div>
       <p>We rely on your <strong>consent</strong>, which you give with the checkbox on each form, and you can withdraw it at any time as easily as you gave it. We don't use your data for marketing, profiling or automated decisions, we don't sell it, and we don't ask for more than the form shows. Please don't send us confidential contract details or other people's personal data through the forms.</p>
 
-      <h2>3. What this website does not do</h2>
+      <h2>3. Cookies, analytics, and what this website does not do</h2>
       <ul>
-        <li>No cookies, local storage or similar technologies.</li>
-        <li>No analytics, advertising, social media pixels or session recording.</li>
-        <li>No third-party fonts, scripts or embeds: everything is served from crebrl.ai. The only outside connection is the one your browser makes when you submit a form (section 4).</li>
+        <li>Google Analytics (Google LLC, United States) sets cookies named <code>_ga</code> and <code>_ga_*</code> to recognise a returning browser, and sends the pages you view and technical data about your device to Google. Google processes this on our behalf under its data processing terms, and may store it on servers outside India. We use it only for aggregate statistics, not for advertising. You can opt out with Google's browser add-on (<a href="https://tools.google.com/dlpage/gaoptout" rel="noopener noreferrer">tools.google.com/dlpage/gaoptout</a>) or by blocking cookies for crebrl.ai in your browser; the site works the same either way.</li>
+        <li>No advertising, social media pixels or session recording.</li>
+        <li>No third-party fonts or embeds: everything else is served from crebrl.ai. The only other outside connections your browser makes are to Google Analytics (above) and to our form service when you submit a form (section 4).</li>
         <li>Our web host, GitHub Pages, processes technical data such as IP addresses to deliver and secure the site, as described in GitHub's own privacy statement. We don't receive or use those logs.</li>
       </ul>
 
       <h2>4. Who processes it for us</h2>
-      <p>Form submissions are delivered to us by Formspree (Formspree, Inc., United States), which forwards each message to our founders by email and keeps a copy in our Formspree account. Formspree acts as our processor under its data processing terms, and stores data on servers outside India. We don't share your data with anyone else, except where the law requires it.</p>
+      <p>Form submissions are delivered to us by Formspree (Formspree, Inc., United States), which forwards each message to our founders by email and keeps a copy in our Formspree account. Formspree acts as our processor under its data processing terms, and stores data on servers outside India. Google LLC provides Google Analytics, as described in section 3. We don't share your data with anyone else, except where the law requires it.</p>
 
       <h2>5. Your rights</h2>
       <p>Wherever you are, you can ask us to:</p>
@@ -129,7 +139,7 @@
     </nav>
   </div>
   <p class="fx-word" data-word aria-hidden="true">Crebrl<span>AI</span></p>
-  <div class="wrap fx-base"><span>© <span id="year">2026</span> CrebrlAI</span><span class="fx-legal"><a href="privacy.html">Privacy notice</a><a href="terms.html">Website terms</a></span><span>No cookies. No trackers. Outside requests only when you send a form.</span></div>
+  <div class="wrap fx-base"><span>© <span id="year">2026</span> CrebrlAI</span><span class="fx-legal"><a href="privacy.html">Privacy notice</a><a href="terms.html">Website terms</a></span><span>We use Google Analytics to measure visits. No advertising trackers.</span></div>
 </footer>
 </body>
 </html>

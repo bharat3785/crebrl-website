@@ -5,15 +5,35 @@
  * verifies the Cloudflare Turnstile token on the contact form, keeps one row
  * per submission in the bound Google Sheet, and emails the founders.
  *
- * Script Properties (Project Settings > Script Properties):
- *   TURNSTILE_SECRET  Secret key of the Turnstile widget used on crebrl.ai/contact
- *   NOTIFY_EMAILS     Comma-separated addresses that receive each submission
- *   SHEET_ID          ID of the Google Sheet that stores submissions (the long string in its URL).
- *                     Optional when the script was created from inside that Sheet.
+ * Settings can be given in either of two places; a Script Property wins when both are set:
+ *   1. Project Settings > Script Properties (preferred: keeps secrets out of the code), or
+ *   2. the CONFIG block just below, by replacing the PASTE_... placeholders.
+ * If you fill in CONFIG, never paste this file back into the public GitHub repository.
  *
  * Deploy > New deployment > Web app, "Execute as: Me", "Who has access: Anyone".
  * After code changes: Deploy > Manage deployments > edit > New version, so the URL stays the same.
  */
+
+/* ============================== CONFIGURATION ============================== */
+var CONFIG = {
+  /* Secret key of the Turnstile widget used on crebrl.ai/contact (Cloudflare > Turnstile > widget > Settings). */
+  TURNSTILE_SECRET: 'PASTE_TURNSTILE_SECRET_KEY_HERE',
+
+  /* Who receives each submission. Several addresses: separate with commas. */
+  NOTIFY_EMAILS: 'PASTE_NOTIFICATION_EMAIL_HERE',
+
+  /* ID of the Google Sheet that stores submissions: the long string between /d/ and /edit in its URL. */
+  SHEET_ID: 'PASTE_GOOGLE_SHEET_ID_HERE'
+};
+/* =========================================================================== */
+
+/* A Script Property if set, else the CONFIG value unless it is still a placeholder. */
+function setting_(name) {
+  var v = PropertiesService.getScriptProperties().getProperty(name);
+  if (v) return v;
+  v = CONFIG[name];
+  return v && !/^PASTE_/.test(v) ? v : '';
+}
 
 var FORMS = {
   'enquiry':      { label: 'Contact form',    sheet: 'Enquiries',    turnstile: true },
@@ -60,8 +80,8 @@ function doGet() {
 }
 
 function verifyTurnstile_(token) {
-  var secret = PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET');
-  if (!secret) throw new Error('TURNSTILE_SECRET is not set in Script Properties');
+  var secret = setting_('TURNSTILE_SECRET');
+  if (!secret) throw new Error('TURNSTILE_SECRET is not set: fill it in CONFIG or Script Properties');
   if (!token) return { ok: false };
   var res = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'post',
@@ -85,9 +105,9 @@ function record_(form, clean, data, turnstile) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var sheetId = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+    var sheetId = setting_('SHEET_ID');
     var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
-    if (!ss) throw new Error('Set SHEET_ID in Script Properties: this script is not attached to a Sheet');
+    if (!ss) throw new Error('SHEET_ID is not set: this script is not attached to a Sheet');
     var sheet = ss.getSheetByName(form.sheet) || ss.insertSheet(form.sheet);
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(COLUMNS);
@@ -104,8 +124,8 @@ function record_(form, clean, data, turnstile) {
 }
 
 function notify_(form, clean, data) {
-  var to = PropertiesService.getScriptProperties().getProperty('NOTIFY_EMAILS');
-  if (!to) throw new Error('NOTIFY_EMAILS is not set in Script Properties');
+  var to = setting_('NOTIFY_EMAILS');
+  if (!to) throw new Error('NOTIFY_EMAILS is not set: fill it in CONFIG or Script Properties');
   var lines = [
     'Form: ' + form.label,
     'Name: ' + clean.name,

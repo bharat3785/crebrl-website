@@ -13,8 +13,11 @@ The browser side lives in `assets/js/site.js` (`FORM_ENDPOINT`).
 2. **Open the script editor.** In the Sheet: Extensions > Apps Script. Delete
    the sample code, paste the contents of `Code.gs` from this folder, and save
    (name the project `crebrl.ai forms`).
-3. **Set the properties.** Project Settings (gear icon) > Script Properties
-   > Add script property:
+3. **Set the three settings.** Either fill in the `CONFIG` block at the top of
+   the script (replace each `PASTE_...` placeholder, and never paste the filled-in
+   file back into this public repository), or, preferably, leave the placeholders
+   and add them as Script Properties: Project Settings (gear icon) > Script
+   Properties > Add script property. A Script Property wins if both are set.
    - `TURNSTILE_SECRET`: the Secret Key of the Turnstile widget (Cloudflare
      dashboard > Turnstile > the crebrl.ai widget). Never put this in the site
      or in the script code.

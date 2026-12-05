@@ -2,8 +2,9 @@
 (function () {
   'use strict';
 
-  /* Form backend: Formspree forwards each submission to the founders by email. */
-  var FORM_ENDPOINT = 'https://formspree.io/f/mzdqkkpy';
+  /* Form backend: a Google Apps Script web app in CrebrlAI's own Workspace (see form-backend/README.md).
+     It verifies the Turnstile token, stores each submission in a Google Sheet and emails the founders. */
+  var FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_aF66P1cIibh0eqzIyFnmhjyAymmwPfHDfSb30ibL6wTDcVDWm8a22KjJ8g_6o4nTSQ/exec';
   var NOTICE_VERSION = '2026-12-05';
 
   var root = document.documentElement;
@@ -507,10 +508,10 @@
     else if (/^[a-z0-9-]{1,40}$/.test(topic)) topicSel.value = topic; /* hidden field on the simplified form */
   }
 
-  /* Forms: Formspree backend, consent-first, minimal data.
+  /* Forms: in-house Apps Script backend, consent-first, minimal data.
      Spam defences, all silent so bots learn nothing: a honeypot field, a floor of three seconds
      between page load and submit, proof of a key press or pointer movement, and, where a form
-     carries a Cloudflare Turnstile widget, its token (verified by Formspree with our secret key). */
+     carries a Cloudflare Turnstile widget, its token (verified server-side by the script with our secret key). */
   var interacted = false;
   ['keydown', 'pointerdown', 'pointermove', 'touchstart'].forEach(function (evt) {
     window.addEventListener(evt, function () { interacted = true; }, { once: true, passive: true });
@@ -554,7 +555,6 @@
         status.classList.add('err');
         return;
       }
-      data._subject = 'crebrl.ai ' + data.kind + ' from ' + (data.name || 'a visitor');
       btn.disabled = true; btn.textContent = 'Sending…';
       whenVerified(function (ok) {
         if (!ok) {
@@ -563,11 +563,15 @@
           btn.disabled = false; btn.textContent = btn.getAttribute('data-label');
           return;
         }
-        if (turnstileEl) data['cf-turnstile-response'] = turnstileToken();
-        fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
-            if (!res || !res.ok) throw new Error(res && res.error || 'failed');
+        if (turnstileEl) { data['cf-turnstile-response'] = turnstileToken(); data.turnstileToken = data['cf-turnstile-response']; }
+        data.timeTaken = data.elapsedMs; data.honeypot = '';
+        /* text/plain keeps this a "simple" request: Apps Script cannot answer the preflight that application/json would trigger */
+        fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) })
+          .then(function (r) { return r.text().then(function (t) { return { ok: r.ok, text: t }; }); })
+          .then(function (r) {
+            var res = null;
+            try { res = JSON.parse(r.text); } catch (err) {}
+            if (!r.ok || (res && res.ok === false)) throw new Error(res && res.error || 'failed');
             form.reset();
             if (window.turnstile && turnstileEl) { try { window.turnstile.reset(turnstileEl); } catch (err) {} }
             status.textContent = form.getAttribute('data-ok') || 'Thank you. Our experts will reply within one working day.';

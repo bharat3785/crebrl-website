@@ -4,7 +4,7 @@
 
   /* Form backend: Formspree forwards each submission to the founders by email. */
   var FORM_ENDPOINT = 'https://formspree.io/f/mzdqkkpy';
-  var NOTICE_VERSION = '2026-12-03';
+  var NOTICE_VERSION = '2026-12-05';
 
   var root = document.documentElement;
   root.classList.remove('no-js');
@@ -507,23 +507,47 @@
     else if (/^[a-z0-9-]{1,40}$/.test(topic)) topicSel.value = topic; /* hidden field on the simplified form */
   }
 
-  /* Forms: Formspree backend, consent-first, minimal data */
+  /* Forms: Formspree backend, consent-first, minimal data.
+     Spam defences, all silent so bots learn nothing: a honeypot field, a floor of three seconds
+     between page load and submit, proof of a key press or pointer movement, and, where a form
+     carries a Cloudflare Turnstile widget, its token (verified by Formspree with our secret key). */
+  var interacted = false;
+  ['keydown', 'pointerdown', 'pointermove', 'touchstart'].forEach(function (evt) {
+    window.addEventListener(evt, function () { interacted = true; }, { once: true, passive: true });
+  });
+  var MIN_FILL_MS = 3000;
   document.querySelectorAll('form[data-crebrl-form]').forEach(function (form) {
     var status = form.querySelector('.form-status');
     var btn = form.querySelector('button[type="submit"]');
     var started = Date.now();
+    var turnstileEl = form.querySelector('.cf-turnstile');
+    var turnstileToken = function () {
+      var el = form.querySelector('[name="cf-turnstile-response"]');
+      return el && el.value ? el.value : '';
+    };
+    /* Turnstile issues its token a moment after the page loads; if someone submits before that, wait for it briefly. */
+    var whenVerified = function (cb) {
+      if (!turnstileEl || turnstileToken()) return cb(true);
+      status.textContent = 'Checking that you’re not a robot…';
+      var waited = 0, t = setInterval(function () {
+        waited += 250;
+        if (turnstileToken()) { clearInterval(t); cb(true); }
+        else if (waited >= 10000) { clearInterval(t); cb(false); }
+      }, 250);
+    };
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       status.className = 'form-status';
       if (!form.checkValidity()) { form.reportValidity(); return; }
       var data = {};
       new FormData(form).forEach(function (v, k) { data[k] = String(v).trim(); });
-      if (data.website) return; /* honeypot: bots fill it, people don't see it */
       data.kind = form.getAttribute('data-crebrl-form');
       data.consent = form.querySelector('[name="consent"]').checked;
       data.noticeVersion = NOTICE_VERSION;
       data.page = location.pathname;
       data.elapsedMs = Date.now() - started;
+      /* honeypot filled, submitted faster than a person could type, or no human input at all: drop it quietly */
+      if (data.website || data.elapsedMs < MIN_FILL_MS || !interacted) { form.reset(); return; }
       delete data.website;
       if (!FORM_ENDPOINT) {
         status.textContent = 'The form is not connected yet. Please email hello@crebrl.ai in the meantime.';
@@ -532,19 +556,32 @@
       }
       data._subject = 'crebrl.ai ' + data.kind + ' from ' + (data.name || 'a visitor');
       btn.disabled = true; btn.textContent = 'Sending…';
-      fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (!res || !res.ok) throw new Error(res && res.error || 'failed');
-          form.reset();
-          status.textContent = form.getAttribute('data-ok') || 'Thank you. Our experts will reply within one working day.';
-          status.classList.add('ok');
-        })
-        .catch(function () {
-          status.textContent = 'That didn’t go through. Please try again, or email hello@crebrl.ai.';
+      whenVerified(function (ok) {
+        if (!ok) {
+          status.textContent = 'The security check didn’t load. Please reload the page and try again, or email hello@crebrl.ai.';
           status.classList.add('err');
-        })
-        .then(function () { btn.disabled = false; btn.textContent = btn.getAttribute('data-label'); });
+          btn.disabled = false; btn.textContent = btn.getAttribute('data-label');
+          return;
+        }
+        if (turnstileEl) data['cf-turnstile-response'] = turnstileToken();
+        fetch(FORM_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(data) })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res || !res.ok) throw new Error(res && res.error || 'failed');
+            form.reset();
+            if (window.turnstile && turnstileEl) { try { window.turnstile.reset(turnstileEl); } catch (err) {} }
+            status.textContent = form.getAttribute('data-ok') || 'Thank you. Our experts will reply within one working day.';
+            status.classList.add('ok');
+            /* Lets Google Analytics count the enquiry as a lead (Tag Manager trigger: custom event "generate_lead") */
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({ event: 'generate_lead', form_kind: data.kind });
+          })
+          .catch(function () {
+            status.textContent = 'That didn’t go through. Please try again, or email hello@crebrl.ai.';
+            status.classList.add('err');
+          })
+          .then(function () { btn.disabled = false; btn.textContent = btn.getAttribute('data-label'); });
+      });
     });
   });
 })();

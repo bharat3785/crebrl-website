@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com 'sha256-+URT5dMNOToPAKPpAyJ7+MTGsoKQP2afsLm1XgIdHFU='; font-src 'self'; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://*.googletagmanager.com; form-action 'self'; base-uri 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; style-src 'self'; script-src 'self' https://*.googletagmanager.com https://challenges.cloudflare.com 'sha256-+URT5dMNOToPAKPpAyJ7+MTGsoKQP2afsLm1XgIdHFU='; font-src 'self'; connect-src 'self' https://formspree.io https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://*.googletagmanager.com; frame-src 'self' https://challenges.cloudflare.com; form-action 'self'; base-uri 'self'; object-src 'none'">
 <!-- Google tag -->
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WVHHJ79Q"></script>
 <script>
@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="assets/css/site.css">
 <script src="assets/js/splash.js"></script>
 <script src="assets/js/site.js" defer></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <body>
 <div class="splash" data-splash aria-hidden="true"><div class="sp-in"><svg viewBox="52 134 416 192"><defs><linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="0" y1="145" x2="0" y2="315"><stop offset="0" stop-color="#F7DC97"/><stop offset=".45" stop-color="#D9AE52"/><stop offset="1" stop-color="#A9782A"/></linearGradient></defs><path class="sp-loop" pathLength="1" d="M260 230 C285 200 315 150 370 150 C414 150 450 186 450 230 C450 274 414 310 370 310 C315 310 285 260 260 230 C235 200 205 150 150 150 C106 150 70 186 70 230 C70 274 106 310 150 310 C205 310 235 260 260 230 Z" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="13"/><g class="sp-mind" transform="translate(5 0)"><path pathLength="1" d="M149.0 178.0 A18.3 18.3 0 0 0 120.1 187.4 A17.1 17.1 0 0 0 104.8 211.5 A22.2 22.2 0 0 0 104.8 248.5 A17.1 17.1 0 0 0 120.1 272.6 A18.3 18.3 0 0 0 149.0 282.0" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="10.4"/><path pathLength="1" d="M150 176 L150 284" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="10.4"/><path pathLength="1" d="M150 202 L165 202 L172 195" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.8"/><circle pathLength="1" cx="177" cy="190" r="7.5" fill="none" stroke="url(#sg)" stroke-width="7.5"/><path pathLength="1" d="M150 230 L188 230" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.8"/><circle pathLength="1" cx="197" cy="230" r="7.5" fill="none" stroke="url(#sg)" stroke-width="7.5"/><path pathLength="1" d="M150 258 L165 258 L172 265" fill="none" stroke="url(#sg)" stroke-linecap="round" stroke-linejoin="round" stroke-width="8.8"/><circle pathLength="1" cx="177" cy="270" r="7.5" fill="none" stroke="url(#sg)" stroke-width="7.5"/></g><path class="sp-run" pathLength="1" d="M260 230 C285 200 315 150 370 150 C414 150 450 186 450 230 C450 274 414 310 370 310 C315 310 285 260 260 230 C235 200 205 150 150 150 C106 150 70 186 70 230 C70 274 106 310 150 310 C205 310 235 260 260 230 Z" fill="none" stroke="#FFF3CF" stroke-linecap="round" stroke-width="13"/></svg><p class="sp-word">Crebrl<b>AI</b></p></div></div>
@@ -84,6 +85,7 @@
       <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" type="text" tabindex="-1" autocomplete="off"></label></div>
       <label class="check"><input type="checkbox" name="consent" required aria-describedby="enquiry-notice">
         <span>CrebrlAI may use these details to reply to me, as set out below. I am 18 or older.</span></label>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGgxxUuJUsbSp6_L" data-appearance="interaction-only" data-theme="auto"></div>
       <button class="btn btn-gold" type="submit" data-label="Send to CrebrlAI">Send to CrebrlAI</button>
       <p class="form-status" role="status" aria-live="polite"></p>
       <details class="contact-notice" id="enquiry-notice">

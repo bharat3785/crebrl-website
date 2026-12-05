@@ -13,12 +13,16 @@ The browser side lives in `assets/js/site.js` (`FORM_ENDPOINT`).
 2. **Open the script editor.** In the Sheet: Extensions > Apps Script. Delete
    the sample code, paste the contents of `Code.gs` from this folder, and save
    (name the project `crebrl.ai forms`).
-3. **Set the two properties.** Project Settings (gear icon) > Script Properties
+3. **Set the properties.** Project Settings (gear icon) > Script Properties
    > Add script property:
    - `TURNSTILE_SECRET`: the Secret Key of the Turnstile widget (Cloudflare
-     dashboard > Turnstile > the crebrl.ai widget). Never put this in the site.
+     dashboard > Turnstile > the crebrl.ai widget). Never put this in the site
+     or in the script code.
    - `NOTIFY_EMAILS`: who receives each submission, comma-separated, e.g.
      `hello@crebrl.ai`.
+   - `SHEET_ID`: the ID of the submissions Sheet, the long string between
+     `/d/` and `/edit` in its URL. Required if the script is a standalone
+     project rather than one opened from inside the Sheet.
 4. **Deploy.** Deploy > New deployment > type "Web app":
    - Description: `v1`
    - Execute as: **Me**

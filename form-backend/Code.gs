@@ -8,6 +8,8 @@
  * Script Properties (Project Settings > Script Properties):
  *   TURNSTILE_SECRET  Secret key of the Turnstile widget used on crebrl.ai/contact
  *   NOTIFY_EMAILS     Comma-separated addresses that receive each submission
+ *   SHEET_ID          ID of the Google Sheet that stores submissions (the long string in its URL).
+ *                     Optional when the script was created from inside that Sheet.
  *
  * Deploy > New deployment > Web app, "Execute as: Me", "Who has access: Anyone".
  * After code changes: Deploy > Manage deployments > edit > New version, so the URL stays the same.
@@ -83,7 +85,9 @@ function record_(form, clean, data, turnstile) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetId = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+    var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+    if (!ss) throw new Error('Set SHEET_ID in Script Properties: this script is not attached to a Sheet');
     var sheet = ss.getSheetByName(form.sheet) || ss.insertSheet(form.sheet);
     if (sheet.getLastRow() === 0) {
       sheet.appendRow(COLUMNS);

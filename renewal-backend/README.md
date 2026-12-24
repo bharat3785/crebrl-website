@@ -55,10 +55,10 @@ Production answers only on `crebrl.ai/api/*`. The rest of the site stays on GitH
 The site loads Tag Manager only after a visitor accepts analytics.
 
 1. Pause or delete the **Microsoft Clarity** tag. The Privacy Notice says there is no session recording.
-2. Google tag for `G-49N9R8SLX9`: turn off automatic form interactions and automatic detection of user-provided data.
-3. Create three Custom Event triggers, for `renewal_form_view`, `renewal_save_confirmed` and `renewal_result_view`.
+2. GA4 > Admin > Data streams > the crebrl.ai stream: turn off **Form interactions** in Enhanced measurement. In Admin > Data collection, turn off user-provided data collection. The published container currently detects emails, phone numbers and addresses automatically.
+3. Create three Custom Event triggers, for `renewal_form_view`, `renewal_save_confirmed` and `renewal_result_view`, limited to Page Path contains `/contract-renewal-checklist-2027/assessment`.
 4. Create three GA4 Event tags with no parameters: `renewal_form_view`, `renewal_complete` (fired by `renewal_save_confirmed`) and `renewal_result_view`.
-5. `generate_lead` now arrives as a custom event after a successful contact form. If the current tag fires on element visibility, switch it to that event, so a lead is counted once.
+5. Leave the existing `generate_lead` tag as it is. It fires when the contact form's thank-you message appears and counts each lead once.
 6. In GA4, mark `renewal_complete` as a key event.
 
 ## Changing the wording

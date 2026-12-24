@@ -46,6 +46,8 @@ After a code change: Deploy > Manage deployments > edit > New version, so the ad
    - `TURNSTILE_SECRET`: the secret key of the Turnstile widget. Until it is set, the bot check is off.
 4. Turnstile > the widget > Hostname management: add the staging address (`crebrl-staging.<account>.workers.dev`). `crebrl.ai` is already there.
 
+Connecting the repository needs the GitHub account that owns it. Without it, staging can still run: create a Hello World Worker named `crebrl-staging`, add the secrets, and paste the single file built from `worker/src/staging.js` (its first lines give the command) into Edit code. Pages then come from the working branch. That version has no request limit, so do not use it for production.
+
 Production answers only on `crebrl.ai/api/*`. The rest of the site stays on GitHub Pages.
 
 ## 3. Tag Manager (container GTM-WVHHJ79Q)

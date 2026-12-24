@@ -16,6 +16,8 @@
     if (!a || a.target === '_blank' || a.origin !== location.origin) return;
     try { sessionStorage.setItem(KEY, String(Date.now())); } catch (err) {}
   }, true);
+  /* campaign pages open straight away */
+  if (d.hasAttribute('data-no-splash')) { try { sessionStorage.removeItem(KEY); } catch (err) {} return; }
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   try {
     var t = Number(sessionStorage.getItem(KEY) || 0);

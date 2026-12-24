@@ -5,7 +5,7 @@
   /* Form backend: a Google Apps Script web app in CrebrlAI's own Workspace (see form-backend/README.md).
      It verifies the Turnstile token, stores each submission in a Google Sheet and emails the founders. */
   var FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_aF66P1cIibh0eqzIyFnmhjyAymmwPfHDfSb30ibL6wTDcVDWm8a22KjJ8g_6o4nTSQ/exec';
-  var NOTICE_VERSION = '2026-12-05';
+  var NOTICE_VERSION = '2026-12-24';
 
   var root = document.documentElement;
   root.classList.remove('no-js');
@@ -577,8 +577,7 @@
             status.textContent = form.getAttribute('data-ok') || 'Thank you. Our experts will reply within one working day.';
             status.classList.add('ok');
             /* Lets Google Analytics count the enquiry as a lead (Tag Manager trigger: custom event "generate_lead") */
-            window.dataLayer = window.dataLayer || [];
-            window.dataLayer.push({ event: 'generate_lead', form_kind: data.kind });
+            if (window.CrebrlConsent && window.CrebrlConsent.allowed()) window.dataLayer.push({ event: 'generate_lead', form_kind: data.kind });
           })
           .catch(function () {
             status.textContent = 'That didn’t go through. Please try again, or email hello@crebrl.ai.';

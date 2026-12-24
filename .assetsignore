@@ -1,0 +1,7 @@
+.git
+.github
+renewal-backend
+form-backend
+node_modules
+*.md
+resources/contract-renewal-checklist-2027/index.html

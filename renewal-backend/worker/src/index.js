@@ -1,0 +1,195 @@
+/* crebrl.ai/api/v1/renewal-assessments
+   Checks each request, scores the answers and passes a finished record to the Apps Script that owns the Sheet.
+   Holds no visitor data itself and never logs request bodies.
+
+   Secrets (wrangler secret put):  SESSION_SECRET, BACKEND_SECRET, BACKEND_URL, TURNSTILE_SECRET
+   Settings (wrangler.jsonc vars): NOTICE_VERSION, CONSENT_COPY_VERSION, ASSESSMENT_VERSION */
+
+const BASE = '/api/v1/renewal-assessments';
+const COOKIE = '__Secure-renewal', SESSION_SECONDS = 7200;
+const MAX_BYTES = 4096;
+const LIMITS = { full_name: 120, company: 160, designation: 120 };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+
+class Refusal extends Error {
+  constructor(status, code, extra = {}, headers = {}) { super(code); Object.assign(this, { status, code, extra, headers }); }
+}
+const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers }
+});
+
+export function scoreAnswers(a) {
+  const areas = [0, 3, 6, 9].map(i => a.slice(i, i + 3).filter(Boolean).length);
+  const total = areas.reduce((x, y) => x + y, 0);
+  return { areas, total, band: total <= 5 ? 'Reactive' : total <= 9 ? 'Managed' : 'Strategic' };
+}
+
+/* ---------- small crypto helpers ---------- */
+const enc = new TextEncoder();
+async function hmac(secret, text) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function equal(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+/* ---------- session: a signed random ID in an HttpOnly cookie; which record it owns is kept on the server ---------- */
+async function readSession(request, env) {
+  const raw = (request.headers.get('Cookie') || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='));
+  const [id, until, sig] = raw ? raw.slice(COOKIE.length + 1).split('.') : [];
+  if (!sig || !UUID.test(id) || !(Number(until) > Date.now())) return null;
+  return equal(sig, await hmac(env.SESSION_SECRET, `session:${id}.${until}`)) ? id : null;
+}
+async function sessionCookie(id, env) {
+  const until = Date.now() + SESSION_SECONDS * 1000;
+  const sig = await hmac(env.SESSION_SECRET, `session:${id}.${until}`);
+  return { 'Set-Cookie': `${COOKIE}=${id}.${until}.${sig}; Max-Age=${SESSION_SECONDS}; Path=${BASE}; Secure; HttpOnly; SameSite=Strict` };
+}
+
+/* ---------- request checks ---------- */
+async function readJson(request) {
+  if (!/^application\/json\b/i.test(request.headers.get('Content-Type') || '')) throw new Refusal(415, 'json_required');
+  if (Number(request.headers.get('Content-Length')) > MAX_BYTES) throw new Refusal(413, 'too_large');
+  const text = await request.text();
+  if (enc.encode(text).length > MAX_BYTES) throw new Refusal(413, 'too_large');
+  let v;
+  try { v = JSON.parse(text); } catch { throw new Refusal(400, 'invalid_json'); }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Refusal(400, 'invalid_json');
+  return v;
+}
+function requireFields(body, names, bad) {
+  const unknown = Object.keys(body).some(k => !names.includes(k)), missing = names.filter(k => !(k in body));
+  if (unknown || missing.length || bad.length) throw new Refusal(422, unknown ? 'unexpected_field' : 'invalid_fields', { fields: [...new Set([...missing, ...bad])] });
+}
+const answersOk = a => Array.isArray(a) && a.length === 12 && a.every(v => typeof v === 'boolean');
+const versionOk = v => typeof v === 'string' && /^[\w.-]{1,40}$/.test(v);
+function idempotencyKey(request) {
+  const k = request.headers.get('Idempotency-Key') || '';
+  if (!UUID.test(k)) throw new Refusal(400, 'idempotency_key_required');
+  return k;
+}
+async function limited(limiter, request) {
+  if (!limiter) return;
+  const { success } = await limiter.limit({ key: request.headers.get('CF-Connecting-IP') || 'local' });
+  if (!success) throw new Refusal(429, 'too_many_requests', {}, { 'Retry-After': '60' });
+}
+async function checkHuman(request, env) {
+  if (!env.TURNSTILE_SECRET) return;
+  const token = request.headers.get('X-Turnstile-Token') || '';
+  if (!token || token.length > 2048) throw new Refusal(403, 'challenge_required');
+  const res = await fetch(env.TURNSTILE_URL || 'https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token }), signal: AbortSignal.timeout(5000)
+  });
+  const r = await res.json();
+  if (r.success !== true || r.action !== 'renewal-assessment' || r.hostname !== new URL(request.url).hostname) throw new Refusal(403, 'challenge_failed');
+}
+
+/* ---------- the Apps Script behind it ---------- */
+async function backend(env, op, data) {
+  /* ASCII-only text, so both sides sign exactly the same bytes */
+  const payload = JSON.stringify({ op, at: Date.now(), ...data }).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  let out;
+  try {
+    const res = await fetch(env.BACKEND_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload, sig: await hmac(env.BACKEND_SECRET, payload) }), signal: AbortSignal.timeout(15000)
+    });
+    out = await res.json();
+  } catch { throw new Refusal(503, 'unconfirmed'); }
+  if (!out || !Number.isInteger(out.status)) throw new Refusal(503, 'unconfirmed');
+  if (out.status >= 500) throw new Refusal(503, 'unconfirmed', {}, { 'Retry-After': '2' });
+  if (out.status >= 400) throw new Refusal(out.status, String(out.code));
+  return out;
+}
+const record = o => ({ submission_id: o.submission_id, revision: o.revision, result: scoreAnswers(o.answers) });
+
+/* ---------- operations ---------- */
+async function getCurrent(request, env, tab) {
+  await limited(env.READ_LIMIT, request);
+  const id = await readSession(request, env);
+  /* no session yet: open one, nothing to look up */
+  if (!id) return reply(200, { status: 'none' }, await sessionCookie(crypto.randomUUID(), env));
+  const out = await backend(env, 'find', { session: await hmac(env.SESSION_SECRET, `tab:${id}.${tab}`) });
+  const cookie = await sessionCookie(id, env);
+  if (!out.submission_id) return reply(200, { status: 'none' }, cookie);
+  return reply(200, { status: 'saved', answers: out.answers, ...record(out) }, cookie);
+}
+
+async function create(request, env, tab) {
+  await limited(env.WRITE_LIMIT, request);
+  const key = idempotencyKey(request), body = await readJson(request);
+  const bad = [], clean = {};
+  for (const [f, max] of Object.entries(LIMITS)) {
+    const v = typeof body[f] === 'string' ? body[f].trim().normalize('NFC') : '';
+    if (!v || v.length > max || CONTROL.test(v)) bad.push(f);
+    clean[f] = v;
+  }
+  if (body.assessment_consent !== true) bad.push('assessment_consent');
+  const versions = ['consent_copy_version', 'notice_version', 'assessment_version'];
+  versions.forEach(f => { if (!versionOk(body[f])) bad.push(f); });
+  if (!answersOk(body.answers)) bad.push('answers');
+  requireFields(body, [...Object.keys(LIMITS), 'assessment_consent', ...versions, 'answers'], bad);
+  const id = await readSession(request, env);
+  if (!id) throw new Refusal(401, 'session_required');
+  await checkHuman(request, env);
+  const entry = { ...clean, assessment_consent: true, consent_copy_version: body.consent_copy_version, notice_version: body.notice_version, assessment_version: body.assessment_version, answers: body.answers };
+  const out = await backend(env, 'create', {
+    session: await hmac(env.SESSION_SECRET, `tab:${id}.${tab}`),
+    key: await hmac(env.SESSION_SECRET, `key:${key}`),
+    fingerprint: await hmac(env.SESSION_SECRET, `create:${JSON.stringify(entry)}`),
+    /* an identical retry is honoured even if the wording has changed since */
+    current: entry.consent_copy_version === env.CONSENT_COPY_VERSION && entry.notice_version === env.NOTICE_VERSION && entry.assessment_version === env.ASSESSMENT_VERSION,
+    entry: { ...entry, ...scoreAnswers(entry.answers) }
+  });
+  const replayed = out.status === 200;
+  return reply(replayed ? 200 : 201, { saved: true, replayed, ...record(out) }, await sessionCookie(id, env));
+}
+
+async function update(request, env, tab) {
+  await limited(env.WRITE_LIMIT, request);
+  const key = idempotencyKey(request), body = await readJson(request), bad = [];
+  if (!Number.isInteger(body.revision) || body.revision < 1) bad.push('revision');
+  if (!versionOk(body.assessment_version)) bad.push('assessment_version');
+  if (!answersOk(body.answers)) bad.push('answers');
+  requireFields(body, ['revision', 'assessment_version', 'answers'], bad);
+  const id = await readSession(request, env);
+  if (!id) throw new Refusal(401, 'session_required');
+  const { revision, assessment_version, answers } = body;
+  const out = await backend(env, 'update', {
+    session: await hmac(env.SESSION_SECRET, `tab:${id}.${tab}`),
+    key: await hmac(env.SESSION_SECRET, `key:${key}`),
+    fingerprint: await hmac(env.SESSION_SECRET, `update:${JSON.stringify({ revision, assessment_version, answers })}`),
+    entry: { revision, assessment_version, answers, ...scoreAnswers(answers) }
+  });
+  return reply(200, { saved: true, replayed: out.replayed === true, ...record(out) }, await sessionCookie(id, env));
+}
+
+const ROUTES = { [BASE]: { POST: create }, [BASE + '/current']: { GET: getCurrent, PATCH: update } };
+
+export default {
+  async fetch(request, env) {
+    try {
+      const url = new URL(request.url), route = ROUTES[url.pathname];
+      if (!route) throw new Refusal(404, 'not_found');
+      const handler = Object.hasOwn(route, request.method) && route[request.method];
+      if (!handler) throw new Refusal(405, 'method_not_allowed', {}, { Allow: Object.keys(route).join(', ') });
+      if (!env.SESSION_SECRET || !env.BACKEND_SECRET || !env.BACKEND_URL) throw new Refusal(503, 'not_configured');
+      /* only our own pages may call this: browsers send Origin on writes and Sec-Fetch-Site on reads */
+      const origin = request.headers.get('Origin'), site = request.headers.get('Sec-Fetch-Site');
+      if (origin ? origin !== url.origin : request.method !== 'GET' || (site && site !== 'same-origin')) throw new Refusal(403, 'origin_not_allowed');
+      const tab = request.headers.get('X-Renewal-Tab') || '';
+      if (!UUID.test(tab)) throw new Refusal(400, 'tab_required');
+      return await handler(request, env, tab);
+    } catch (e) {
+      if (e instanceof Refusal) return reply(e.status, { saved: false, code: e.code, ...e.extra }, e.headers);
+      console.error('renewal-api', e?.name || 'Error');
+      return reply(500, { saved: false, code: 'server_error' });
+    }
+  }
+};

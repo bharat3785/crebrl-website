@@ -963,3 +963,37 @@ html.splash-on:not(.splash-out) .hero *{animation-play-state:paused!important}
 @media (max-width:980px){.hero-read.hero-page.contact-hero .wrap.contact-grid{grid-template-columns:1fr;padding-top:56px;padding-bottom:120px}.hero-read.hero-page.contact-hero .h-hero{max-width:none}}
 @media (prefers-reduced-motion:reduce){.hero-read .lead{opacity:1}}
 .hero-read.hero-page.contact-hero .wrap.contact-grid{align-items:start}
+
+/* ---- cookie banner and settings (assets/js/consent.js) ---- */
+body{padding-bottom:var(--cookie-space,0px)}
+html{scroll-padding-bottom:var(--cookie-space,0px)}
+.ck-banner[hidden]{display:none}
+.ck-banner{position:fixed;z-index:80;bottom:12px;left:50%;transform:translateX(-50%);width:min(1180px,calc(100% - 24px));max-height:55vh;overflow:auto;display:flex;align-items:center;justify-content:space-between;gap:26px;padding:22px 24px;border:1px solid var(--rithm);border-radius:16px;background:var(--paper);color:var(--forest);box-shadow:0 10px 38px #0c1a0c40;font:15px/1.46 var(--text)}
+.ck-banner h2,.ck-dialog h2{font:600 24px/1.1 var(--display);letter-spacing:-.035em;color:inherit;margin:0 0 6px}
+.ck-banner p{margin:0;color:inherit}
+.ck-banner a{color:var(--p-gold);text-decoration:underline;text-underline-offset:3px}
+.ck-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.ck-choices button,.ck-save{min-height:46px;padding:8px 18px;border-radius:40px;border:1px solid var(--forest);background:var(--forest);color:var(--paper);font:600 15px var(--text);cursor:pointer}
+.ck-choices button:hover,.ck-save:hover{background:#24402a}
+.ck-choices [data-ck=open]{grid-column:1/-1;min-height:44px;border:0;background:none;color:var(--forest);text-decoration:underline;text-underline-offset:4px}
+.ck-choices [data-ck=open]:hover{background:none;color:var(--p-gold)}
+.ck-dialog{margin:auto;border:0;border-radius:16px;background:var(--paper);color:var(--forest);padding:26px;width:min(460px,92vw);max-height:90vh;font:16px/1.5 var(--text)}
+.ck-dialog::backdrop{background:#0c1a0cb3}
+.ck-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ck-top h2{margin:0}
+.ck-top button{width:44px;height:44px;border:0;background:none;font-size:28px;line-height:1;color:inherit;cursor:pointer}
+.ck-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;margin-top:16px;border-top:1px solid var(--rithm);padding-top:16px}
+.ck-row b{color:inherit}
+.ck-row p{grid-column:1/-1;margin:0;font-size:15px;color:inherit}
+.ck-row span{font-weight:600;font-size:14px;color:var(--p-gold)}
+#ck-stats{appearance:none;width:50px;height:30px;margin:0;border:1px solid var(--forest);border-radius:20px;padding:3px;cursor:pointer;background:#fff}
+#ck-stats::before{content:"";display:block;width:22px;height:22px;border-radius:50%;background:var(--forest)}
+#ck-stats:checked{background:var(--rithm)}
+#ck-stats:checked::before{transform:translateX(20px)}
+.ck-save{width:100%;margin-top:22px}
+.ck-banner :focus-visible,.ck-dialog :focus-visible{outline:2px solid var(--p-gold);outline-offset:3px}
+.ck-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.fx-legal{flex-wrap:wrap}
+.fx-legal button{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:var(--body);cursor:pointer}
+.fx-legal button:hover{color:var(--ink)}
+@media (max-width:860px){.ck-banner{display:block;padding:16px}.ck-choices{margin-top:12px}.ck-choices button{padding:8px 6px;font-size:14px}}

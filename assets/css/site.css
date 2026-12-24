@@ -68,6 +68,17 @@ a{color:var(--gold-text)}a:hover{color:var(--gold-hi)}
 .nav-links .soon{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--rithm);border:1px solid #3d4f33;border-radius:9999px;padding:2px 7px;margin-left:6px;vertical-align:2px}
 .nav-cta{min-height:44px;padding:10px 20px;font-size:15px;white-space:nowrap}
 .nav-links a.nav-cta{color:var(--forest);padding:10px 20px}
+.nav-group{position:relative}
+.nav-more{display:inline-flex;align-items:center;gap:7px;background:none;border:0;padding:10px 0;font-family:var(--text);font-size:15px;line-height:inherit;color:var(--body);cursor:pointer}
+.nav-more::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.nav-more[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+.nav-more:hover,.nav-more.on,.nav-more[aria-expanded="true"]{color:var(--ink)}
+.nav-more.on{box-shadow:inset 0 -2px 0 var(--gold)}
+.nav-sub{display:none;list-style:none;margin:0;padding:8px;position:absolute;top:calc(100% + 12px);left:-18px;background:var(--forest);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 14px 34px #0006}
+.nav-more[aria-expanded="true"]+.nav-sub,.no-js .nav-group:focus-within .nav-sub,.no-js .nav-group:hover .nav-sub{display:block}
+.nav-sub a{display:block;padding:11px 14px;border-radius:8px;white-space:nowrap}
+.nav-sub a:hover{background:#ffffff12}
+.nav-sub a[aria-current="page"]{box-shadow:none;color:var(--gold)}
 .menu-btn{display:none;background:none;border:1px solid var(--line-strong);color:var(--ink);border-radius:9999px;min-height:44px;padding:0 18px;font:500 14px var(--text);cursor:pointer}
 @media (max-width:980px){
   .menu-btn{display:inline-flex;align-items:center}
@@ -75,6 +86,10 @@ a{color:var(--gold-text)}a:hover{color:var(--gold-hi)}
   .nav-links.open{display:flex}
   .nav-links li{width:100%}
   .nav-links a{display:block;padding:14px 0;border-bottom:1px solid var(--line)}
+  .nav-more{width:100%;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)}
+  .nav-more.on{box-shadow:none;color:var(--gold)}
+  .nav-sub{position:static;padding:0 0 0 16px;border:0;border-radius:0;background:none;box-shadow:none}
+  .nav-sub a{white-space:normal;border-radius:0;padding:14px 0}
   .nav-links .nav-cta{margin-top:16px;border-bottom:0}
 }
 

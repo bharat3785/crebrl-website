@@ -22,6 +22,19 @@
     });
   }
 
+  /* Resources menu: opens on click, closes on Escape, an outside click or when focus moves on */
+  document.querySelectorAll('.nav-group').forEach(function (group) {
+    var more = group.querySelector('.nav-more');
+    var show = function (on) { more.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    more.addEventListener('click', function () { show(more.getAttribute('aria-expanded') !== 'true'); });
+    group.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || more.getAttribute('aria-expanded') !== 'true') return;
+      show(false); more.focus();
+    });
+    group.addEventListener('focusout', function (e) { if (e.relatedTarget && !group.contains(e.relatedTarget)) show(false); });
+    document.addEventListener('click', function (e) { if (!group.contains(e.target)) show(false); });
+  });
+
   /* Footer year */
   var y = document.getElementById('year');
   if (y) y.textContent = String(new Date().getFullYear());

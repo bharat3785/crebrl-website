@@ -48,6 +48,14 @@ After a code change: Deploy > Manage deployments > edit > New version, so the ad
 
 Connecting the repository needs the GitHub account that owns it. Without it, staging can still run: create a Hello World Worker named `crebrl-staging`, add the secrets, and paste the single file built from `worker/src/staging.js` (its first lines give the command) into Edit code. Pages then come from the working branch. That version has no request limit, so do not use it for production.
 
+Production without the GitHub connection:
+
+1. Build `worker/src/live.js` (its first lines give the command) and paste the result into a Hello World Worker named `crebrl-renewal-api`.
+2. Add the four secrets from step 3. All are required here: with no `TURNSTILE_SECRET` the bot check is silently off.
+3. Settings > Domains & Routes: add the route `crebrl.ai/api/*`, then disable `workers.dev` and preview URLs. Under Observability, turn Workers Logs off.
+4. This version has no request limit of its own. Add a Cloudflare rate limiting rule for URI Path contains `/api/v1/renewal-assessments`: 20 requests in 10 seconds per IP address, then block.
+5. After a code change, build and paste again. When only the notice date changes, a Text variable named `NOTICE_VERSION` replaces the built-in one.
+
 Production answers only on `crebrl.ai/api/*`. The rest of the site stays on GitHub Pages.
 
 ## 3. Tag Manager (container GTM-WVHHJ79Q)
@@ -63,7 +71,7 @@ The site loads Tag Manager only after a visitor accepts analytics.
 
 ## Changing the wording
 
-The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html` and in both blocks of `worker/wrangler.jsonc`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version.
+The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version.
 
 ## Deletion requests
 

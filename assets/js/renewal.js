@@ -88,7 +88,9 @@
       headers: { 'X-Renewal-Tab': tab, ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20000)
     });
-    return { status: res.status, body: await res.json() };
+    /* Cloudflare's own request limit answers with a web page instead of JSON. The API never saw that request. */
+    const body429 = e => { if (res.status === 429) return { code: 'too_many_requests' }; throw e; };
+    return { status: res.status, body: await res.json().catch(body429) };
   }
   /* accept a record only if its score is the one these answers must give */
   function accept(b, answers) {

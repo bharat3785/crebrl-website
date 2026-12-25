@@ -5,8 +5,11 @@ import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import worker, { scoreAnswers } from '../worker/src/index.js';
+import source, { scoreAnswers } from '../worker/src/index.js';
 import { fakeGoogle } from './fake-google.mjs';
+
+/* WORKER=/path/to/pasted-file.js runs the same tests on a built file */
+const worker = process.env.WORKER ? (await import(process.env.WORKER)).default : source;
 
 const root = new URL('../../', import.meta.url), text = p => readFileSync(new URL(p, root), 'utf8');
 const page = vm.createContext({});
@@ -61,6 +64,7 @@ test('the page, the Worker settings and the contact forms name the same versions
   const pick = n => html.match(new RegExp(`data-${n}="([^"]+)"`))[1];
   for (const [n, v] of [['notice-version', 'NOTICE_VERSION'], ['consent-copy-version', 'CONSENT_COPY_VERSION'], ['assessment-version', 'ASSESSMENT_VERSION']])
     assert.equal(cfg.split(`"${v}": "${pick(n)}"`).length, 3, n);
+  for (const f of ['live', 'staging']) assert.ok(text(`renewal-backend/worker/src/${f}.js`).includes(`NOTICE_VERSION: '${pick('notice-version')}', CONSENT_COPY_VERSION: '${pick('consent-copy-version')}', ASSESSMENT_VERSION: '${pick('assessment-version')}'`), f);
   assert.ok(text('assets/js/site.js').includes(`NOTICE_VERSION = '${pick('notice-version')}'`));
   assert.ok(text('privacy.html').includes(`Version ${pick('notice-version')}`));
 });

@@ -3,6 +3,6 @@
    Build it with:  npx esbuild renewal-backend/worker/src/live.js --bundle --format=esm --charset=utf8 */
 import api from './index.js';
 
-const VERSIONS = { NOTICE_VERSION: '2026-12-24', CONSENT_COPY_VERSION: 'assessment-v1', ASSESSMENT_VERSION: '2027-v1' };
+const VERSIONS = { NOTICE_VERSION: '2026-12-28', CONSENT_COPY_VERSION: 'assessment-v1', ASSESSMENT_VERSION: '2027-v1' };
 
 export default { fetch: (request, env) => api.fetch(request, { ...VERSIONS, ...env }) };

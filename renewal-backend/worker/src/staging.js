@@ -4,7 +4,7 @@
 import api from './index.js';
 
 const PAGES = 'https://raw.githubusercontent.com/bharat3785/crebrl-website/claude/dreamy-knuth-roqj5w';
-const VERSIONS = { NOTICE_VERSION: '2026-12-24', CONSENT_COPY_VERSION: 'assessment-v1', ASSESSMENT_VERSION: '2027-v1' };
+const VERSIONS = { NOTICE_VERSION: '2026-12-28', CONSENT_COPY_VERSION: 'assessment-v1', ASSESSMENT_VERSION: '2027-v1' };
 const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', ico: 'image/x-icon', woff2: 'font/woff2', xml: 'application/xml', txt: 'text/plain; charset=utf-8' };
 
 const load = (env, path) => fetch((env.PAGES_URL || PAGES) + path, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '400-599': 0 } } });

@@ -66,7 +66,7 @@ The site loads Tag Manager only after a visitor accepts analytics.
 2. GA4 > Admin > Data streams > the crebrl.ai stream: turn off **Form interactions** in Enhanced measurement. In Admin > Data collection, turn off user-provided data collection. The published container currently detects emails, phone numbers and addresses automatically.
 3. Create three Custom Event triggers, for `renewal_form_view`, `renewal_save_confirmed` and `renewal_result_view`, limited to Page Path contains `/contract-renewal-checklist-2027/assessment`.
 4. Create three GA4 Event tags with no parameters: `renewal_form_view`, `renewal_complete` (fired by `renewal_save_confirmed`) and `renewal_result_view`.
-5. Leave the existing `generate_lead` tag as it is. It fires when the contact form's thank-you message appears and counts each lead once.
+5. Fire the existing `generate_lead` tag from a Custom Event trigger named `generate_lead`, with Page Path contains `/contact`, instead of its Element Visibility trigger. The old trigger misses a lead when the thank-you message is below the visible part of the screen.
 6. In GA4, mark `renewal_complete` as a key event.
 
 ## Changing the wording

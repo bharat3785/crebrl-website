@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /assets/rithm/
+Allow: /cdn-cgi/image/
+Disallow: /cdn-cgi/
 
 Sitemap: https://crebrl.ai/sitemap.xml

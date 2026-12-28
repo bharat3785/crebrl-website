@@ -211,3 +211,14 @@ test('limits, missing settings and unsigned storage calls', async () => {
   assert.equal(raw({ payload: '{"op":"find"}', sig: 'x' }).status, 403); assert.equal(raw({}).status, 403);
   delete env.BACKEND_SECRET; assert.equal((await v.get()).status, 503);
 });
+
+test('search engines are told to list the checklist and not the assessment', () => {
+  const guide = text('resources/contract-renewal-checklist-2027.html'), form = text('resources/contract-renewal-checklist-2027/assessment.html');
+  const url = 'https://crebrl.ai/resources/contract-renewal-checklist-2027', map = text('sitemap.xml');
+  assert.ok(map.includes(`<loc>${url}</loc>`) && !map.includes('/assessment'));
+  assert.ok(guide.includes(`<link rel="canonical" href="${url}">`) && guide.includes('content="index, follow,'));
+  assert.ok(form.includes('<meta name="robots" content="noindex, follow">') && !/rel="canonical"|ld\+json/.test(form));
+  const graph = JSON.parse(guide.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
+  const trail = graph.find(x => x['@type'] === 'BreadcrumbList').itemListElement.map(x => x.name).join(' / ');
+  assert.equal(guide.match(/<p class="rn-tag">(<a href="\/">.*?)<\/p>/)[1].replace(/<[^>]+>/g, ''), trail);
+});

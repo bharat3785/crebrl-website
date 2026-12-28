@@ -35,6 +35,15 @@
     document.addEventListener('click', function (e) { if (!group.contains(e.target)) show(false); });
   });
 
+  /* FAQ answers: each question button shows or hides its own answer */
+  document.querySelectorAll('.qa button[aria-controls]').forEach(function (q) {
+    q.addEventListener('click', function () {
+      var open = q.getAttribute('aria-expanded') !== 'true';
+      q.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.getElementById(q.getAttribute('aria-controls')).hidden = !open;
+    });
+  });
+
   /* Footer year */
   var y = document.getElementById('year');
   if (y) y.textContent = String(new Date().getFullYear());

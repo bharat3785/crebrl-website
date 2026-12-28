@@ -52,11 +52,11 @@
 .mob{display:none}
 .second{display:flex;justify-content:space-between;align-items:center;gap:32px;padding-top:clamp(34px,4.2vw,70px);padding-bottom:clamp(34px,4.2vw,70px)}
 .second h2{max-width:26ch;margin:0}.second .btn{flex:none}
-.qa details{border-top:1px solid #a8b6a8}
-.qa summary{display:flex;justify-content:space-between;gap:16px;padding:20px 0;list-style:none;cursor:pointer;font:600 20px/1.3 var(--display);letter-spacing:-.025em}
-.qa summary::-webkit-details-marker{display:none}
-.qa summary::after{content:"+";color:var(--p-gold)}.qa details[open] summary::after{content:"−"}
-.qa summary:hover{color:var(--p-gold)}
+.rn .qa h3{margin:0;border-top:1px solid #a8b6a8;font-size:20px;line-height:1.3}
+.qa button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:20px 0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+.qa button::after{content:"+";color:var(--p-gold)}.qa button[aria-expanded="true"]::after{content:"−"}
+.qa button:hover{color:var(--p-gold)}
+@media (scripting:none){.qa [hidden]{display:block!important}.qa button::after{content:none}}
 .qa p{max-width:75ch}
 
 /* assessment */

@@ -69,6 +69,8 @@ The site loads Tag Manager only after a visitor accepts analytics.
 5. Fire the existing `generate_lead` tag from a Custom Event trigger named `generate_lead`, with Page Path contains `/contact`, instead of its Element Visibility trigger. The old trigger misses a lead when the thank-you message is below the visible part of the screen.
 6. In GA4, mark `renewal_complete` as a key event.
 
+Keep Cloudflare's **Google tag gateway** off for crebrl.ai. It adds its own copy of Tag Manager to every page before the visitor has chosen, and then nothing is recorded for visitors who accept. Keep automatic **Cloudflare Web Analytics** off too: the Privacy Notice does not mention it.
+
 ## Changing the wording
 
 The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version.

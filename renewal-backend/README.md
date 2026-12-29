@@ -6,6 +6,18 @@ visitor's browser -> Cloudflare Worker (crebrl.ai/api/*) -> Apps Script -> restr
 
 - `worker/` checks requests, handles sessions and calculates the score. It stores nothing.
 - `apps-script/Code.gs` saves, edits and deletes records under one lock.
+- `../assets/js/business-email.js` decides which email addresses are accepted. The page and the Worker share it.
+
+A record is saved in two stages:
+
+| Stage | When | Submissions row | Responses row | Deleted after |
+|---|---|---|---|---|
+| `Started` | the visitor submits the form | details and consent, empty scores | none | 30 days |
+| `Completed` | the visitor reveals the score | scores added, revision 1 and up | the 12 answers | 12 months from the start |
+
+Reports must filter by `status`. A person who starts twice has two rows.
+Assessment consent does not cover marketing: do not add these email addresses to a mailing list.
+
 - `test/` runs both together with a stand-in for Google: `node --test renewal-backend/test/api.test.mjs`
 
 This repository is public. Secrets go only into Script Properties and Cloudflare secrets, never into a file here.
@@ -23,6 +35,8 @@ Rehearse everything on staging first, with its own workbook, script and secrets.
 6. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Copy the address ending in `/exec`.
    "Anyone" only means the address answers. Requests without the Worker's signature are refused.
 7. Triggers (clock icon) > `deleteExpired` > edit > failure notifications: immediately.
+
+The header rows of assessment version `2027-v10` differ from those of `2027-v1`. `setup` refuses a workbook with the old headers, so use a new workbook and script. The old pair keeps deleting its own records on time.
 
 After a code change: Deploy > Manage deployments > edit > New version, so the address stays the same.
 
@@ -64,8 +78,8 @@ The site loads Tag Manager only after a visitor accepts analytics.
 
 1. Pause or delete the **Microsoft Clarity** tag. The Privacy Notice says there is no session recording.
 2. GA4 > Admin > Data streams > the crebrl.ai stream: turn off **Form interactions** in Enhanced measurement. In Admin > Data collection, turn off user-provided data collection. The published container currently detects emails, phone numbers and addresses automatically.
-3. Create three Custom Event triggers, for `renewal_form_view`, `renewal_save_confirmed` and `renewal_result_view`, limited to Page Path contains `/contract-renewal-checklist-2027/assessment`.
-4. Create three GA4 Event tags with no parameters: `renewal_form_view`, `renewal_complete` (fired by `renewal_save_confirmed`) and `renewal_result_view`.
+3. Create four Custom Event triggers, for `renewal_form_view`, `renewal_start_saved`, `renewal_save_confirmed` and `renewal_result_view`, limited to Page Path contains `/contract-renewal-checklist-2027/assessment`.
+4. Create four GA4 Event tags with no parameters: `renewal_form_view`, `renewal_start_saved`, `renewal_complete` (fired by `renewal_save_confirmed`) and `renewal_result_view`. They happen in this order.
 5. Fire the existing `generate_lead` tag from a Custom Event trigger named `generate_lead`, with Page Path contains `/contact`, instead of its Element Visibility trigger. The old trigger misses a lead when the thank-you message is below the visible part of the screen.
 6. In GA4, mark `renewal_complete` as a key event.
 
@@ -73,9 +87,13 @@ Keep Cloudflare's **Google tag gateway** off for crebrl.ai. It adds its own copy
 
 ## Changing the wording
 
-The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version.
+The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version. Publish the pages and the Worker together: the Worker refuses a submission that names another version.
 
 ## Deletion requests
 
-Find the record by company and date, copy its `submission_id` into the Script Property `DELETE_ID`, and run `deleteOne`. Both rows go, and only the random ID is kept, so a restored backup cannot bring the record back unnoticed. Google Sheets version history can still hold deleted rows for a time.
+Find the record by business email (there can be more than one), copy its `submission_id` into the Script Property `DELETE_ID`, and run `deleteOne`. Both rows go, and only the random ID is kept, so a restored backup cannot bring the record back unnoticed. Google Sheets version history can still hold deleted rows for a time.
 Do not sort, edit or delete rows by hand.
+
+## Going back
+
+The pages, the Worker and the script of one version only work together. To go back, stop new writes, restore the earlier Worker file with its own `BACKEND_URL` and `BACKEND_SECRET`, then republish the earlier pages. Keep the records already saved.

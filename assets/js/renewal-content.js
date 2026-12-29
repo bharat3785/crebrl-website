@@ -1,26 +1,26 @@
-/* Contract renewal assessment 2027-v1: approved questions, result copy and scoring rules.
+/* Contract renewal assessment 2027-v10: approved questions, result copy and scoring rules.
    Changing a question or a rule means a new assessment version here, on the page and in renewal-backend/worker/wrangler.jsonc. */
 (function (root) {
 const AREAS = [
-  ['Renewal Decisions', 'If you were buying today, what would still earn a place in the budget?', 'Continue to Commercial Value →'],
-  ['Commercial Value', 'Compare what you bought with what you used. Then check what another year would cost.', 'Continue to Terms and Risk →'],
-  ['Terms and Risk', 'Your business has changed since signing. Have the terms kept up?', 'Continue to Ownership and Accountability →'],
-  ['Ownership and Accountability', 'The reminder lands. Who acts, who covers for them and who checks the next invoice?', 'Reveal My Renewal Score →']
+  ['Renewal Decisions', 'If you were buying today, what would still earn a place in the budget?'],
+  ['Commercial Value', 'Compare what you bought with what you used. Then check what another year would cost.'],
+  ['Terms and Risk', 'Your business has changed since signing. Have the terms kept up?'],
+  ['Ownership and Accountability', 'The reminder lands. Who acts, who covers for them and who checks the next invoice?']
 ];
-/* question, scored evidence statement, what good looks like, recommended action */
+/* question, scored evidence statement, recommended action */
 const Q = [
-  ['Would you sign this contract again today?', 'The people who use this agreement have written down why we should renew, change or exit.', 'A short business case based on today’s needs.', 'Ask the team what it would buy today and write down what has changed.'],
-  ['Does the effort you spend on each renewal match what is at stake?', 'We group renewals by value, risk and difficulty of exit, with a review plan for each group.', 'A list showing which agreements need a full negotiation and which need a lighter review.', 'Rank the next five renewals by cost, risk and ease of switching.'],
-  ['Are you renewing one at a time what should be decided together?', 'We review overlapping agreements together across suppliers and business units.', 'One view of who buys what, from whom and when each agreement renews.', 'Compare two teams’ purchases of the same service before the next renewal.'],
-  ['What did you use and receive, against what you paid for?', 'We can compare what we paid for with what we used and received.', 'Usage, service performance and eligible credits, ready before negotiations.', 'Compare the latest invoice with usage and service records. Flag any unclaimed credits.'],
-  ['Do you know what happens to the price if you do nothing?', 'We have calculated what the next term will cost if we change nothing.', 'A figure that includes expiring discounts, price increases and minimum commitments.', 'Calculate the next invoice after all automatic changes. Compare it with today’s bill.'],
-  ['Do you have a real alternative, and do you know what leaving costs?', 'We have tested an alternative and calculated the full cost of switching.', 'An exit plan covering transition, data return, retraining and overlapping fees.', 'Price one realistic alternative, including the cost of running both services during the switch.'],
-  ['Are the terms right for the next term, not the last one?', 'We have agreed with Legal which terms need to change before renewal.', 'A short list covering current business, security, AI and data requirements, or a documented decision to keep the terms.', 'Ask Legal which terms it would change if you signed today.'],
-  ['Do the renewal mechanics work for you or against you?', 'We have checked how the contract renews and confirmed that the terms still suit us.', 'The renewal method, term length, notice period, delivery method and any notices owed to customers.', 'Read the applicable clause. Record how, when and to whom notice must be delivered.'],
-  ['Is the counterparty still the company you signed with?', 'We have reviewed changes in the other party and how much we now depend on them.', 'A current review of ownership, financial health, subcontractors and operational dependence.', 'Check what has changed since signing and identify what would happen if service stopped.'],
-  ['Does your timeline start early enough to keep every option open?', 'Our review starts early enough for the slowest realistic option.', 'A start date worked back from the notice deadline, allowing time to renegotiate, rebid or switch.', 'Verify the notice deadline and work backward to set a review date that keeps a switch possible.'],
-  ['Does one person own the decision, and does the other side hear one position?', 'We have a named decision owner, a backup and one agreed position across teams.', 'The owner and backup can both find the latest terms and know who will speak to the other party.', 'Name an owner and backup. Agree who will communicate the decision.'],
-  ['Do you measure your renewals and carry the lessons forward?', 'We record the decision, check the outcome against what we agreed and use the findings next time.', 'A record of whether we acted on time, who checked the first invoice against the agreed price and how any differences were resolved.', 'Compare the first new invoice with the agreed terms and save the result for the next review.']
+  ['Would you sign this contract again today?', 'The people who use this agreement have written down why we should renew, change or exit.', 'Ask the team what it would buy today and write down what has changed.'],
+  ['Does the effort you spend on each renewal match what is at stake?', 'We group renewals by value, risk and difficulty of exit, with a review plan for each group.', 'Rank the next five renewals by cost, risk and ease of switching.'],
+  ['Are you renewing one at a time what should be decided together?', 'We review overlapping agreements together across suppliers and business units.', 'Compare two teams’ purchases of the same service before the next renewal.'],
+  ['What did you use and receive, against what you paid for?', 'We can compare what we paid for with what we used and received.', 'Compare the latest invoice with usage and service records. Flag any unclaimed credits.'],
+  ['Do you know what happens to the price if you do nothing?', 'We have calculated what the next term will cost if we change nothing.', 'Calculate the next invoice after all automatic changes. Compare it with today’s bill.'],
+  ['Do you have a real alternative, and do you know what leaving costs?', 'We have tested an alternative and calculated the full cost of switching.', 'Price one realistic alternative, including the cost of running both services during the switch.'],
+  ['Are the terms right for the next term, not the last one?', 'We have agreed with Legal which terms need to change before renewal.', 'Ask Legal which terms it would change if you signed today.'],
+  ['Do the renewal mechanics work for you or against you?', 'We have checked how the contract renews and confirmed that the terms still suit us.', 'Read the applicable clause. Record how, when and to whom notice must be delivered.'],
+  ['Is the counterparty still the company you signed with?', 'We have reviewed changes in the other party and how much we now depend on them.', 'Check what has changed since signing and identify what would happen if service stopped.'],
+  ['Does your timeline start early enough to keep every option open?', 'Our review starts early enough for the slowest realistic option.', 'Verify the notice deadline and work backward to set a review date that keeps a switch possible.'],
+  ['Does one person own the decision, and does the other side hear one position?', 'We have a named decision owner, a backup and one agreed position across teams.', 'Name an owner and backup. Agree who will communicate the decision.'],
+  ['Do you measure your renewals and carry the lessons forward?', 'We record the decision, check the outcome against what we agreed and use the findings next time.', 'Compare the first new invoice with the agreed terms and save the result for the next review.']
 ];
 const BANDS = {
   Reactive: ['Every great renewal process starts somewhere.', 'Help Me Get Started →'],
@@ -45,6 +45,12 @@ function score(a) {
   const order = total <= 5 ? [0, 9, ...all.filter(i => i !== 0 && i !== 9)] : all;
   return { areas, total, band, moves: order.filter(i => !a[i]).slice(0, 3) };
 }
-const LOCK = "<svg aria-hidden=\"true\" viewBox=\"0 0 212 130\" width=\"192\" fill=\"none\" stroke=\"#d9ae52\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(-8 97 65)\"><rect x=\"17\" y=\"20\" width=\"136\" height=\"96\" rx=\"9\" opacity=\".45\"/><rect x=\"27\" y=\"12\" width=\"136\" height=\"96\" rx=\"9\" fill=\"#0c1a0c\"/><circle cx=\"66\" cy=\"59\" r=\"22\" opacity=\".5\"/><path d=\"M66 37a22 22 0 1 1-22 22\" stroke-width=\"5\"/><path d=\"m56 58 7 7 13-14M104 37h40m-40 14h31m-31 14h18M45 93h71\"/></g><path d=\"M145 74V59a17 17 0 0 1 34 0v15\" stroke-width=\"5\"/><rect x=\"130\" y=\"73\" width=\"64\" height=\"49\" rx=\"9\" fill=\"#d9ae52\"/><path d=\"M162 95v11\" stroke=\"#0c1a0c\" stroke-width=\"5\"/><circle cx=\"162\" cy=\"93\" r=\"6\" fill=\"#0c1a0c\"/></svg>";
-root.CrebrlRenewal = { AREAS, Q, BANDS, COPY, LOCK, score };
+/* decorative drawings */
+const svg = (box, inner) => `<svg viewBox="${box}" fill="none" aria-hidden="true">${inner}</svg>`;
+const ART = {
+  sheet: svg('0 0 440 195', `<g transform="rotate(-9 160 100)"><rect x="38" y="27" width="220" height="142" rx="10" fill="#A6BF8E"/></g><g transform="rotate(5 220 97)"><rect x="107" y="20" width="224" height="150" rx="9" fill="#F4F7F4"/><path d="M138 48h82" stroke="#0c1a0c" stroke-width="7"/>${[0, 1, 2].map(i => `<g transform="translate(138 ${71 + i * 30})"><rect width="15" height="15" rx="3" stroke="#8a6416"/><path d="M3 6l5 5L19 -2" stroke="#8a6416" stroke-width="2.5"/><path d="M32 7H160" stroke="#a6bf8e" stroke-width="4"/></g>`).join('')}</g><path d="M269 100l34 30 87-94" stroke="#D9AE52" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`),
+  areas: ['M7 5h26v32H7z M13 20l6 6 11-13', 'M5 35h32 M9 29V19h5v10 M19 29V12h5v17 M29 29V6h5v23', 'M21 4l15 6v11q-1 11-15 17Q7 32 6 21V10z M14 20l5 5 9-10', 'M14 19a7 7 0 1 0 0-14 7 7 0 0 0 0 14 M2 35q1-12 12-12t12 12 M27 7q10 5 0 12 M30 23q8 2 9 12'].map(d => svg('0 0 42 42', `<path d="${d}"/>`)),
+  facts: ['<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>', '<path d="M2 6l1.5 1.5L7 4M2 13l1.5 1.5L7 11M2 20l1.5 1.5L7 18M11 6h10M11 13h10M11 20h10"/>', '<path d="M14 2 4 14h7l-1 8 10-13h-7z"/>'].map(d => svg('0 0 24 24', d))
+};
+root.CrebrlRenewal = { AREAS, Q, BANDS, COPY, ART, score };
 })(typeof window === 'undefined' ? globalThis : window);

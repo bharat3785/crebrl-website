@@ -11,14 +11,19 @@
  */
 
 var SUB = 'Submissions', RES = 'Responses', DEL = 'Deleted IDs';
-var SUB_COLS = ['submission_id', 'submitted_at_utc', 'updated_at_utc', 'revision', 'full_name', 'company', 'designation',
-  'assessment_version', 'assessment_consent', 'consented_at_utc', 'consent_copy_version', 'notice_version', 'purpose', 'expires_at_utc',
-  'request_key_hash', 'request_fingerprint', 'edit_key_hash', 'edit_fingerprint',
-  'renewal_decisions', 'commercial_value', 'terms_risk', 'ownership_accountability', 'total_score', 'score_band'];
+/* one row per person; the score columns stay empty until status is Completed */
+var SUB_COLS = ['submission_id', 'full_name', 'business_email', 'company', 'designation',
+  'assessment_consent', 'consented_at_utc', 'consent_copy_version', 'notice_version', 'purpose',
+  'assessment_version', 'status', 'revision', 'started_at_utc', 'completed_at_utc', 'updated_at_utc', 'expires_at_utc',
+  'renewal_decisions', 'commercial_value', 'terms_and_risk', 'ownership_and_accountability', 'total', 'band',
+  'request_key_hash', 'request_fingerprint', 'edit_receipt'];
+var AT = {}; /* column name -> position, counted from 0 */
+SUB_COLS.forEach(function (name, i) { AT[name] = i; });
 var RES_COLS = ['submission_id', 'revision', 'assessment_version', 'updated_at_utc',
   'q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q08', 'q09', 'q10', 'q11', 'q12'];
 var DEL_COLS = ['submission_id', 'deleted_at_utc', 'reason'];
-var KEEP_MONTHS = 12;
+var KEEP_MONTHS = 12;       /* completed assessments, counted from the start */
+var KEEP_STARTED_DAYS = 30; /* started but never finished */
 var SESSION_MS = 2.5 * 60 * 60 * 1000; /* a little longer than the Worker's cookie */
 
 /* ============================== run these by hand ============================== */
@@ -50,7 +55,7 @@ function deleteExpired() {
   locked_(function () {
     var now = new Date().toISOString(), gone = {};
     read_(DEL + '!A2:A').forEach(function (r) { gone[r[0]] = true; });
-    remove_(function (row) { return gone[row[0]] || !(row[13] > now); }, 'expired');
+    remove_(function (row) { return gone[row[0]] || !(row[AT.expires_at_utc] > now); }, 'expired');
     var props = PropertiesService.getScriptProperties(), all = props.getProperties();
     Object.keys(all).forEach(function (k) {
       if (k.indexOf('s_') === 0 && !(Number(all[k].split('|')[1]) > Date.now())) props.deleteProperty(k);
@@ -68,7 +73,7 @@ function doPost(e) {
     if (typeof body.payload !== 'string' || !sameText_(hmac_(body.payload, secret), String(body.sig))) return json_({ status: 403, code: 'forbidden' });
     var req = JSON.parse(body.payload);
     if (!(Math.abs(Date.now() - req.at) < 300000)) return json_({ status: 403, code: 'forbidden' });
-    var op = { find: find_, create: create_, update: update_ }[req.op];
+    var op = { find: find_, start: start_, complete: complete_ }[req.op];
     if (!op) return json_({ status: 400, code: 'unknown_operation' });
     return json_(locked_(function () { return op(req); }));
   } catch (err) {
@@ -83,49 +88,61 @@ function find_(req) {
   return row ? answer_(200, row) : { status: 200 };
 }
 
-function create_(req) {
+/* Business details and consent, saved before the first question. */
+function start_(req) {
   /* a retry of something already saved comes first, before any version check */
   var row = byKey_(req.key);
   if (row) {
-    if (row.values[15] !== req.fingerprint) return { status: 409, code: 'key_conflict' };
+    if (row.values[AT.request_fingerprint] !== req.fingerprint) return { status: 409, code: 'key_conflict' };
     bind_(req.session, req.key);
     return answer_(200, row);
   }
   var owned = session_(req.session);
-  if (owned && byKey_(owned)) return { status: 409, code: 'already_saved' };
+  if (owned && byKey_(owned)) return { status: 409, code: 'already_started' };
   if (req.current !== true) return { status: 409, code: 'consent_version_changed' };
 
   /* remembered before writing, so a lost reply can still be traced to its record */
   bind_(req.session, req.key);
   var x = req.entry, now = new Date(), t = now.toISOString(), id = Utilities.getUuid();
-  var sub = [id, t, t, 1, x.full_name, x.company, x.designation, x.assessment_version, true, t, x.consent_copy_version, x.notice_version,
-    'renewal_assessment', addMonths_(now, KEEP_MONTHS).toISOString(), req.key, req.fingerprint, '', ''].concat(x.areas, [x.total, x.band]);
-  batch_([append_(SUB, sub), append_(RES, [id, 1, x.assessment_version, t].concat(x.answers))]);
-  return { status: 201, submission_id: id, revision: 1, answers: x.answers };
+  var values = [id, x.full_name, x.business_email, x.company, x.designation || '',
+    true, t, x.consent_copy_version, x.notice_version, 'renewal_assessment',
+    x.assessment_version, 'Started', 0, t, '', t, new Date(now.getTime() + KEEP_STARTED_DAYS * 86400000).toISOString(),
+    '', '', '', '', '', '', req.key, req.fingerprint, ''];
+  batch_([append_(SUB, values)]);
+  return { status: 201, submission_id: id, status_name: 'Started', revision: 0, assessment_version: x.assessment_version };
 }
 
-function update_(req) {
+/* All 12 answers: the first time completes the record, later times edit it. */
+function complete_(req) {
   var owned = session_(req.session), row = owned && byKey_(owned);
   if (!row) return { status: 401, code: 'session_required' };
-  var v = row.values;
-  if (v[16] && v[16] === req.key) {
-    if (v[17] !== req.fingerprint) return { status: 409, code: 'key_conflict' };
+  var v = row.values, x = req.entry, receipt = req.key + ':' + req.fingerprint, last = String(v[AT.edit_receipt] || '');
+  if (last && last.split(':')[0] === req.key) {
+    if (last !== receipt) return { status: 409, code: 'key_conflict' };
     var again = answer_(200, row);
     again.replayed = true;
     return again;
   }
-  var x = req.entry;
-  if (x.assessment_version !== v[7]) return { status: 409, code: 'assessment_version_changed' };
-  if (x.revision !== v[3]) return { status: 409, code: 'revision_conflict' };
-  var r = responses_(v[0]), t = new Date().toISOString(), rev = v[3] + 1;
+  if (x.assessment_version !== v[AT.assessment_version]) return { status: 409, code: 'assessment_version_changed' };
+  if (x.revision !== v[AT.revision]) return { status: 409, code: 'revision_conflict' };
+  var id = v[AT.submission_id], t = new Date().toISOString(), rev = x.revision + 1, first = v[AT.status] !== 'Completed';
   bind_(req.session, owned);
-  batch_([
-    put_(SUB, row.n, 2, [t, rev]),
-    put_(SUB, row.n, 16, [req.key, req.fingerprint].concat(x.areas, [x.total, x.band])),
-    put_(RES, r.n, 1, [rev]),
-    put_(RES, r.n, 3, [t].concat(x.answers))
-  ]);
-  return { status: 200, submission_id: v[0], revision: rev, answers: x.answers };
+  var writes = [
+    put_(SUB, row.n, AT.status, ['Completed', rev]),
+    put_(SUB, row.n, AT.updated_at_utc, [t]),
+    put_(SUB, row.n, AT.renewal_decisions, x.areas.concat([x.total, x.band])),
+    put_(SUB, row.n, AT.edit_receipt, [receipt])
+  ];
+  if (first) {
+    writes.push(put_(SUB, row.n, AT.completed_at_utc, [t]));
+    writes.push(put_(SUB, row.n, AT.expires_at_utc, [addMonths_(new Date(v[AT.started_at_utc]), KEEP_MONTHS).toISOString()]));
+    writes.push(append_(RES, [id, rev, x.assessment_version, t].concat(x.answers)));
+  } else {
+    var r = responses_(id);
+    writes.push(put_(RES, r.n, 1, [rev]), put_(RES, r.n, 3, [t].concat(x.answers)));
+  }
+  batch_(writes);
+  return { status: 200, submission_id: id, status_name: 'Completed', revision: rev, assessment_version: x.assessment_version, answers: x.answers };
 }
 
 /* ============================== workbook ============================== */
@@ -141,10 +158,10 @@ function rowOf_(tab, col, value) {
 }
 /* the live record saved under this request key; expired ones count as gone */
 function byKey_(key) {
-  var n = rowOf_(SUB, 'O', key);
+  var n = rowOf_(SUB, 'X', key);
   if (!n) return null;
-  var values = read_(SUB + '!A' + n + ':X' + n)[0];
-  return values[13] > new Date().toISOString() ? { n: n, values: values } : null;
+  var values = read_(SUB + '!A' + n + ':Z' + n)[0];
+  return values[AT.expires_at_utc] > new Date().toISOString() ? { n: n, values: values } : null;
 }
 function responses_(id) {
   var n = rowOf_(RES, 'A', id);
@@ -152,7 +169,9 @@ function responses_(id) {
   return { n: n, values: read_(RES + '!A' + n + ':P' + n)[0] };
 }
 function answer_(status, row) {
-  return { status: status, submission_id: row.values[0], revision: row.values[3], answers: responses_(row.values[0]).values.slice(4, 16) };
+  var v = row.values, out = { status: status, submission_id: v[AT.submission_id], status_name: v[AT.status], revision: v[AT.revision], assessment_version: v[AT.assessment_version] };
+  if (out.status_name === 'Completed') out.answers = responses_(out.submission_id).values.slice(4, 16);
+  return out;
 }
 /* everything is written as a typed value: text can never become a formula */
 function cells_(list) {
@@ -171,7 +190,7 @@ function batch_(requests) { Sheets.Spreadsheets.batchUpdate({ requests: requests
 
 /* delete matching records from both tabs in one step and keep only their random IDs */
 function remove_(match, reason) {
-  var rows = read_(SUB + '!A2:X'), ids = [], cuts = [], linked = {}, t = new Date().toISOString();
+  var rows = read_(SUB + '!A2:Z'), ids = [], cuts = [], linked = {}, t = new Date().toISOString();
   read_(RES + '!A2:A').forEach(function (r, i) { linked[r[0]] = i + 1; });
   rows.forEach(function (row, i) {
     if (!row[0] || !match(row)) return;

@@ -5,7 +5,7 @@
   /* Form backend: a Google Apps Script web app in CrebrlAI's own Workspace (see form-backend/README.md).
      It verifies the Turnstile token, stores each submission in a Google Sheet and emails the founders. */
   var FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_aF66P1cIibh0eqzIyFnmhjyAymmwPfHDfSb30ibL6wTDcVDWm8a22KjJ8g_6o4nTSQ/exec';
-  var NOTICE_VERSION = '2026-12-28';
+  var NOTICE_VERSION = '2026-12-29';
 
   var root = document.documentElement;
   root.classList.remove('no-js');

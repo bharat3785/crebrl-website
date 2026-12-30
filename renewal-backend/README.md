@@ -12,7 +12,7 @@ A record is saved in two stages:
 
 | Stage | When | Submissions row | Responses row | Deleted after |
 |---|---|---|---|---|
-| `Started` | the visitor submits the form | details and consent, empty scores | none | 30 days |
+| `Started` | the visitor submits the form | details and consent, empty scores | none | 12 months from the start |
 | `Completed` | the visitor reveals the score | scores added, revision 1 and up | the 12 answers | 12 months from the start |
 
 Reports must filter by `status`. A person who starts twice has two rows.

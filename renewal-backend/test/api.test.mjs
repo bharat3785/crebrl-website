@@ -85,7 +85,7 @@ test('start, complete, edit, read back', async () => {
   assert.equal(g.tabs.get('Submissions').rows[0].length, 26); assert.equal(g.rows('Responses').length, 0, 'no answers yet');
   assert.deepEqual([s.full_name, s.business_email, s.assessment_consent, s.purpose, s.status, s.revision, s.completed_at_utc], ['=HYPERLINK("x") Zoë 李', 'sam@company.test', true, 'renewal_assessment', 'Started', 0, '']);
   assert.ok(SCORES.every(k => s[k] === '')); assert.equal(s.started_at_utc, s.consented_at_utc);
-  assert.equal(Date.parse(s.expires_at_utc) - Date.parse(s.started_at_utc), 30 * 86400000);
+  assert.equal(Date.parse(s.expires_at_utc) - Date.parse(s.started_at_utc), 365 * 86400000);
   assert.deepEqual((await v.get()).body, { status: 'Started', revision: 0, assessment_version: VERSION });
 
   const done = await v.patch(change(0, EXAMPLE));
@@ -231,15 +231,13 @@ test('edits: replay, stale revision, other people, other tabs', async () => {
   assert.equal((await forged.patch(change(3, all))).status, 401);
 });
 
-test('deletion: 30 days unfinished, 12 months completed, one request, and restored records', async () => {
+test('deletion: 12 months from the start, finished or not, one request, and restored records', async () => {
   const { g, visitor } = await rig(), a = visitor(), b = visitor(), DAY = 86400000;
   await a.get(); await a.post(entry()); await a.patch(change(0, EXAMPLE)); await b.get(); await b.post(entry({ company: 'Unfinished' }));
-  const [done, open] = people(g);
-  g.state.now = Date.parse(open.expires_at_utc) - 60000; g.ctx.deleteExpired(); assert.equal(g.rows('Submissions').length, 2, 'kept for the full 30 days');
-  g.state.now += 2 * 60000; g.ctx.deleteExpired();
-  assert.deepEqual(people(g).map(r => r.submission_id), [done.submission_id]); assert.equal(g.rows('Responses').length, 1);
+  const [done, open] = people(g), year = r => (Date.parse(r.expires_at_utc) - Date.parse(r.started_at_utc)) / DAY;
+  assert.equal(open.status, 'Started'); assert.ok([done, open].every(r => year(r) === 365 || year(r) === 366), 'both kept 12 months from the start');
   const old = structuredClone([g.tabs.get('Submissions').rows[1], g.tabs.get('Responses').rows[1]]), due = Date.parse(done.expires_at_utc);
-  assert.ok(due - Date.parse(done.started_at_utc) > 364 * DAY);
+  g.state.now = due - 60000; g.ctx.deleteExpired(); assert.equal(g.rows('Submissions').length, 2, 'kept for the full 12 months');
   g.state.now = due + 3600000; g.ctx.deleteExpired();
   assert.equal(g.rows('Submissions').length + g.rows('Responses').length, 0); assert.equal(g.rows('Deleted IDs').length, 2);
   assert.ok(![...g.props.keys()].some(k => k.startsWith('s_')));

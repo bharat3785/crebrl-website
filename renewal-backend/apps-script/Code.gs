@@ -22,8 +22,7 @@ SUB_COLS.forEach(function (name, i) { AT[name] = i; });
 var RES_COLS = ['submission_id', 'revision', 'assessment_version', 'updated_at_utc',
   'q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07', 'q08', 'q09', 'q10', 'q11', 'q12'];
 var DEL_COLS = ['submission_id', 'deleted_at_utc', 'reason'];
-var KEEP_MONTHS = 12;       /* completed assessments, counted from the start */
-var KEEP_STARTED_DAYS = 30; /* started but never finished */
+var KEEP_MONTHS = 12; /* counted from the start, finished or not */
 var SESSION_MS = 2.5 * 60 * 60 * 1000; /* a little longer than the Worker's cookie */
 
 /* ============================== run these by hand ============================== */
@@ -106,7 +105,7 @@ function start_(req) {
   var x = req.entry, now = new Date(), t = now.toISOString(), id = Utilities.getUuid();
   var values = [id, x.full_name, x.business_email, x.company, x.designation || '',
     true, t, x.consent_copy_version, x.notice_version, 'renewal_assessment',
-    x.assessment_version, 'Started', 0, t, '', t, new Date(now.getTime() + KEEP_STARTED_DAYS * 86400000).toISOString(),
+    x.assessment_version, 'Started', 0, t, '', t, addMonths_(now, KEEP_MONTHS).toISOString(),
     '', '', '', '', '', '', req.key, req.fingerprint, ''];
   batch_([append_(SUB, values)]);
   return { status: 201, submission_id: id, status_name: 'Started', revision: 0, assessment_version: x.assessment_version };

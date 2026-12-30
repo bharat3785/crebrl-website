@@ -369,10 +369,11 @@
   /* Section snapping (mouse, trackpad, Page keys): one gesture moves one stop and holds there.
      Stops are the top of every section and the footer; a section taller than the window gets
      extra stops so nothing is skipped. Very long text (the legal pages) scrolls freely.
-     Touch screens use gentle CSS snapping instead. */
+     Touch screens use gentle CSS snapping instead.
+     A page with data-free-scroll on <html> has neither and scrolls normally. */
   var snapHead = document.querySelector('.site-header');
   var snapEls = Array.prototype.slice.call(document.querySelectorAll('main > section, .site-footer'));
-  if (!reduced && snapEls.length > 1 && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  if (!reduced && !document.documentElement.hasAttribute('data-free-scroll') && snapEls.length > 1 && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
     var snapAt = -1e9, lastWheel = 0, lastAbs = 0, gliding = false;
     var plan = function () {
       var y = window.scrollY, vh = window.innerHeight, hh = snapHead ? snapHead.offsetHeight : 0, V = vh - hh;

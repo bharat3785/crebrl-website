@@ -880,7 +880,7 @@ a.model:hover .m-ico{transform:scale(1.12) rotate(-4deg)}
 
 /* ---- section snapping: each section settles under the header and holds ---- */
 html{scroll-padding-top:76px}
-@media (hover:none){html{scroll-snap-type:y proximity;scroll-padding-top:68px}main>section,.site-footer{scroll-snap-align:start}}
+@media (hover:none){html{scroll-padding-top:68px}html:not([data-free-scroll]){scroll-snap-type:y proximity}main>section,.site-footer{scroll-snap-align:start}}
 /* ---- founders: three upright cards, portraits in black and white ---- */
 .fd-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .fd-side{display:contents}

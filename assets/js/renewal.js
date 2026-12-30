@@ -365,7 +365,10 @@
 
     async function save() {
       if (busy) return;
-      busy = true; reveal.disabled = true; reveal.textContent = 'Saving…'; problem.textContent = ''; say('Saving…');
+      busy = true; problem.textContent = '';
+      /* let the click finish first: Tag Manager reads the button's label from it */
+      await new Promise(done => setTimeout(done));
+      reveal.disabled = true; reveal.textContent = 'Saving…'; say('Saving…');
       boxes.forEach(el => { el.disabled = true; });
       const why = await complete();
       busy = false;

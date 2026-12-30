@@ -15,7 +15,7 @@ function page(res, ext, status) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/')) return api.fetch(request, { ...VERSIONS, ...env });
+    if (url.pathname.startsWith('/api/')) return api.fetch(request, { ...env, ...VERSIONS });
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
     let path = url.pathname;
     if (path === '/') path = '/index.html';

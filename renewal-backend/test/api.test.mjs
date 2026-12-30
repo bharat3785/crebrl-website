@@ -16,12 +16,15 @@ const page = vm.createContext({});
 vm.runInContext(text('assets/js/renewal-content.js'), page);
 const { score, Q } = page.CrebrlRenewal;
 
+/* the versions on the page; a pasted file must use its own and ignore old ones left in the settings */
+const onPage = n => text('resources/contract-renewal-checklist-2027/assessment.html').match(new RegExp(`data-${n}="([^"]+)"`))[1];
+const NOTICE = onPage('notice-version'), COPY = onPage('consent-copy-version'), VERSION = onPage('assessment-version'), pasted = !!process.env.WORKER;
 const URL_ = 'https://crebrl.ai/api/v1/renewal-assessments';
 async function rig(extra = {}) {
   const g = fakeGoogle('backend');
   await new Promise(r => g.server.listen(0, r));
   g.server.unref();
-  const env = { SESSION_SECRET: 'session', BACKEND_SECRET: 'backend', BACKEND_URL: `http://127.0.0.1:${g.server.address().port}/exec`, NOTICE_VERSION: 'n1', CONSENT_COPY_VERSION: 'c1', ASSESSMENT_VERSION: '2027-v1', ...extra };
+  const env = { SESSION_SECRET: 'session', BACKEND_SECRET: 'backend', BACKEND_URL: `http://127.0.0.1:${g.server.address().port}/exec`, NOTICE_VERSION: pasted ? '2026-12-28' : NOTICE, CONSENT_COPY_VERSION: pasted ? 'old' : COPY, ASSESSMENT_VERSION: pasted ? 'old' : VERSION, ...extra };
   const visitor = (tab = randomUUID(), jar = { cookie: '' }) => {
     const call = async (method, path, body, headers = {}) => {
       const h = { 'X-Renewal-Tab': tab, ...(method === 'GET' ? {} : { Origin: 'https://crebrl.ai', 'Content-Type': 'application/json' }), ...(jar.cookie ? { Cookie: jar.cookie } : {}), ...headers };
@@ -36,8 +39,7 @@ async function rig(extra = {}) {
   return { g, env, visitor };
 }
 const EXAMPLE = [true, true, false, true, true, true, false, true, false, true, true, false];
-const VERSION = '2027-v1';
-const entry = (o = {}) => ({ full_name: 'Sam Rivera', business_email: 'sam@company.test', company: 'Example Co', designation: 'Procurement Lead', assessment_consent: true, consent_copy_version: 'c1', notice_version: 'n1', assessment_version: VERSION, ...o });
+const entry = (o = {}) => ({ full_name: 'Sam Rivera', business_email: 'sam@company.test', company: 'Example Co', designation: 'Procurement Lead', assessment_consent: true, consent_copy_version: COPY, notice_version: NOTICE, assessment_version: VERSION, ...o });
 const change = (revision, answers) => ({ revision, assessment_version: VERSION, answers });
 /* sheet rows as { column: value } */
 const table = (g, name) => g.rows(name).map(r => Object.fromEntries(g.tabs.get(name).rows[0].map((h, i) => [h, r[i] ?? ''])));
@@ -93,7 +95,7 @@ test('start, complete, edit, read back', async () => {
   assert.deepEqual(done.body, { saved: true, replayed: false, first_completion: true, status: 'Completed', revision: 1, assessment_version: VERSION, answers: EXAMPLE, result: { areas: [2, 3, 1, 2], total: 8, band: 'Managed' } });
   const [s1] = people(g), [q1] = table(g, 'Responses');
   assert.deepEqual([s1.status, s1.revision, ...SCORES.map(k => s1[k])], ['Completed', 1, 2, 3, 1, 2, 8, 'Managed']);
-  assert.deepEqual([s1.full_name, s1.started_at_utc, s1.consented_at_utc, s1.notice_version], [s.full_name, s.started_at_utc, s.consented_at_utc, 'n1']);
+  assert.deepEqual([s1.full_name, s1.started_at_utc, s1.consented_at_utc, s1.notice_version], [s.full_name, s.started_at_utc, s.consented_at_utc, NOTICE]);
   assert.equal(s1.expires_at_utc, g.ctx.addMonths_(new Date(s.started_at_utc), 12).toISOString());
   assert.deepEqual([q1.submission_id, q1.revision, answersOf(q1)], [s1.submission_id, 1, EXAMPLE]); assert.ok(!JSON.stringify(q1).includes('company.test'));
 
@@ -251,6 +253,11 @@ test('deletion: 12 months from the start, finished or not, one request, and rest
   assert.equal((await c.patch(change(1, EXAMPLE))).status, 401); assert.deepEqual((await c.get()).body, { status: 'none' });
   const half = (await e.post(entry())).body.submission_id; g.props.set('DELETE_ID', half); g.ctx.deleteOne();
   assert.equal(g.rows('Submissions').length, 1, 'an unfinished record can be deleted too'); assert.equal((await e.patch(change(0, EXAMPLE))).status, 401);
+});
+
+test('every answer names the versions the Worker accepts', async () => {
+  const { visitor } = await rig(), v = visitor();
+  for (const r of [await v.get(), await v.post({}), await v.call('GET', '/nope')]) assert.equal(r.headers.get('X-Renewal-Versions'), `${NOTICE} ${COPY} ${VERSION}`);
 });
 
 test('leap day expiry falls on the last day of February', async () => {

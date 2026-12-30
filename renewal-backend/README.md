@@ -64,11 +64,12 @@ Connecting the repository needs the GitHub account that owns it. Without it, sta
 
 Production without the GitHub connection:
 
-1. Build `worker/src/live.js` (its first lines give the command) and paste the result into a Hello World Worker named `crebrl-renewal-api`.
+1. Build `worker/src/live.js` (its first lines give the command) into `worker/paste/live.js` and paste that file into a Hello World Worker named `crebrl-renewal-api`.
 2. Add the four secrets from step 3. All are required here: with no `TURNSTILE_SECRET` the bot check is silently off.
 3. Settings > Domains & Routes: add the route `crebrl.ai/api/*`, then disable `workers.dev` and preview URLs. Under Observability, turn Workers Logs off.
 4. This version has no request limit of its own. Add a Cloudflare rate limiting rule for URI Path contains `/api/v1/renewal-assessments`: 20 requests in 10 seconds per IP address, then block.
-5. After a code change, build and paste again. When only the notice date changes, a Text variable named `NOTICE_VERSION` replaces the built-in one.
+5. After a code change or a new notice date, build and paste again, then publish the pages. The versions are in the file; variables with those names in the settings are ignored.
+6. Before and after publishing, compare the `X-Renewal-Versions` header of any API answer with the `data-*-version` attributes on the assessment page. They must match, or every start is refused.
 
 Production answers only on `crebrl.ai/api/*`. The rest of the site stays on GitHub Pages.
 

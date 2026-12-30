@@ -180,24 +180,31 @@ async function complete(request, env, tab) {
 
 const ROUTES = { [BASE]: { POST: start }, [BASE + '/current']: { GET: getCurrent, PATCH: complete } };
 
+async function answer(request, env) {
+  try {
+    const url = new URL(request.url), route = ROUTES[url.pathname];
+    if (!route) throw new Refusal(404, 'not_found');
+    const handler = Object.hasOwn(route, request.method) && route[request.method];
+    if (!handler) throw new Refusal(405, 'method_not_allowed', {}, { Allow: Object.keys(route).join(', ') });
+    if (!env.SESSION_SECRET || !env.BACKEND_SECRET || !env.BACKEND_URL) throw new Refusal(503, 'not_configured');
+    /* only our own pages may call this: browsers send Origin on writes and Sec-Fetch-Site on reads */
+    const origin = request.headers.get('Origin'), site = request.headers.get('Sec-Fetch-Site');
+    if (origin ? origin !== url.origin : request.method !== 'GET' || (site && site !== 'same-origin')) throw new Refusal(403, 'origin_not_allowed');
+    const tab = request.headers.get('X-Renewal-Tab') || '';
+    if (!UUID.test(tab)) throw new Refusal(400, 'tab_required');
+    return await handler(request, env, tab);
+  } catch (e) {
+    if (e instanceof Refusal) return reply(e.status, { saved: false, code: e.code, ...e.extra }, e.headers);
+    console.error('renewal-api', e?.name || 'Error');
+    return reply(500, { saved: false, code: 'server_error' });
+  }
+}
+
 export default {
   async fetch(request, env) {
-    try {
-      const url = new URL(request.url), route = ROUTES[url.pathname];
-      if (!route) throw new Refusal(404, 'not_found');
-      const handler = Object.hasOwn(route, request.method) && route[request.method];
-      if (!handler) throw new Refusal(405, 'method_not_allowed', {}, { Allow: Object.keys(route).join(', ') });
-      if (!env.SESSION_SECRET || !env.BACKEND_SECRET || !env.BACKEND_URL) throw new Refusal(503, 'not_configured');
-      /* only our own pages may call this: browsers send Origin on writes and Sec-Fetch-Site on reads */
-      const origin = request.headers.get('Origin'), site = request.headers.get('Sec-Fetch-Site');
-      if (origin ? origin !== url.origin : request.method !== 'GET' || (site && site !== 'same-origin')) throw new Refusal(403, 'origin_not_allowed');
-      const tab = request.headers.get('X-Renewal-Tab') || '';
-      if (!UUID.test(tab)) throw new Refusal(400, 'tab_required');
-      return await handler(request, env, tab);
-    } catch (e) {
-      if (e instanceof Refusal) return reply(e.status, { saved: false, code: e.code, ...e.extra }, e.headers);
-      console.error('renewal-api', e?.name || 'Error');
-      return reply(500, { saved: false, code: 'server_error' });
-    }
+    const res = await answer(request, env);
+    /* the versions this Worker accepts, so a mismatch with the page can be seen from outside; they are public on the page */
+    res.headers.set('X-Renewal-Versions', [env.NOTICE_VERSION, env.CONSENT_COPY_VERSION, env.ASSESSMENT_VERSION].join(' '));
+    return res;
   }
 };

@@ -19,12 +19,13 @@ const { score, Q } = page.CrebrlRenewal;
 /* the versions on the page; a pasted file must use its own and ignore old ones left in the settings */
 const onPage = n => text('resources/contract-renewal-checklist-2027/assessment.html').match(new RegExp(`data-${n}="([^"]+)"`))[1];
 const NOTICE = onPage('notice-version'), COPY = onPage('consent-copy-version'), VERSION = onPage('assessment-version'), pasted = !!process.env.WORKER;
+const PREVIOUS = text('renewal-backend/worker/src/live.js').match(/PREVIOUS_NOTICE_VERSION: '([^']+)'/)[1];
 const URL_ = 'https://crebrl.ai/api/v1/renewal-assessments';
 async function rig(extra = {}) {
   const g = fakeGoogle('backend');
   await new Promise(r => g.server.listen(0, r));
   g.server.unref();
-  const env = { SESSION_SECRET: 'session', BACKEND_SECRET: 'backend', BACKEND_URL: `http://127.0.0.1:${g.server.address().port}/exec`, NOTICE_VERSION: pasted ? '2026-12-28' : NOTICE, CONSENT_COPY_VERSION: pasted ? 'old' : COPY, ASSESSMENT_VERSION: pasted ? 'old' : VERSION, ...extra };
+  const env = { SESSION_SECRET: 'session', BACKEND_SECRET: 'backend', BACKEND_URL: `http://127.0.0.1:${g.server.address().port}/exec`, NOTICE_VERSION: pasted ? '2026-12-28' : NOTICE, CONSENT_COPY_VERSION: pasted ? 'old' : COPY, ASSESSMENT_VERSION: pasted ? 'old' : VERSION, PREVIOUS_NOTICE_VERSION: pasted ? 'old' : PREVIOUS, ...extra };
   const visitor = (tab = randomUUID(), jar = { cookie: '' }) => {
     const call = async (method, path, body, headers = {}) => {
       const h = { 'X-Renewal-Tab': tab, ...(method === 'GET' ? {} : { Origin: 'https://crebrl.ai', 'Content-Type': 'application/json' }), ...(jar.cookie ? { Cookie: jar.cookie } : {}), ...headers };
@@ -257,7 +258,7 @@ test('deletion: 12 months from the start, finished or not, one request, and rest
 
 test('every answer names the versions the Worker accepts', async () => {
   const { visitor } = await rig(), v = visitor();
-  for (const r of [await v.get(), await v.post({}), await v.call('GET', '/nope')]) assert.equal(r.headers.get('X-Renewal-Versions'), `${NOTICE} ${COPY} ${VERSION}`);
+  for (const r of [await v.get(), await v.post({}), await v.call('GET', '/nope')]) assert.equal(r.headers.get('X-Renewal-Versions'), `${NOTICE} ${COPY} ${VERSION} (also ${PREVIOUS})`);
 });
 
 test('leap day expiry falls on the last day of February', async () => {
@@ -293,4 +294,15 @@ test('search engines are told to list the checklist and not the assessment', () 
   const graph = JSON.parse(guide.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
   const trail = graph.find(x => x['@type'] === 'BreadcrumbList').itemListElement.map(x => x.name).join(' / ');
   assert.equal(guide.match(/<p class="rn-tag">(<a href="\/">.*?)<\/p>/)[1].replace(/<[^>]+>/g, ''), trail);
+});
+
+test('a page opened before a notice change can still start, and its record names the notice that person saw', async () => {
+  const { g, visitor } = await rig();
+  const v = visitor(); await v.get();
+  assert.equal((await v.post(entry({ notice_version: PREVIOUS }))).status, 201);
+  const w = visitor(); await w.get();
+  assert.equal((await w.post(entry())).status, 201);
+  assert.deepEqual(people(g).map(r => r.notice_version).sort(), [PREVIOUS, NOTICE]);
+  const x = visitor(); await x.get();
+  assert.equal((await x.post(entry({ notice_version: '2026-12-01' }))).body.code, 'consent_version_changed');
 });

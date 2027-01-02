@@ -164,8 +164,9 @@ async function start(request, env, tab) {
     session: await hmac(env.SESSION_SECRET, `tab:${id}.${tab}`),
     key: await hmac(env.SESSION_SECRET, `key:${key}`),
     fingerprint: await hmac(env.SESSION_SECRET, `start:${JSON.stringify(entry)}`),
-    /* an identical retry is honoured even if the wording has changed since */
-    current: entry.consent_copy_version === env.CONSENT_COPY_VERSION && entry.notice_version === env.NOTICE_VERSION && entry.assessment_version === env.ASSESSMENT_VERSION,
+    /* an identical retry is honoured even if the wording has changed since.
+       The notice before this one is still accepted, for pages opened before the change; the record keeps the version that person saw */
+    current: entry.consent_copy_version === env.CONSENT_COPY_VERSION && [env.NOTICE_VERSION, env.PREVIOUS_NOTICE_VERSION].includes(entry.notice_version) && entry.assessment_version === env.ASSESSMENT_VERSION,
     entry
   });
   const replayed = out.status === 200;
@@ -211,13 +212,13 @@ async function answer(request, env) {
 var index_default = {
   async fetch(request, env) {
     const res = await answer(request, env);
-    res.headers.set("X-Renewal-Versions", [env.NOTICE_VERSION, env.CONSENT_COPY_VERSION, env.ASSESSMENT_VERSION].join(" "));
+    res.headers.set("X-Renewal-Versions", [env.NOTICE_VERSION, env.CONSENT_COPY_VERSION, env.ASSESSMENT_VERSION].join(" ") + (env.PREVIOUS_NOTICE_VERSION ? ` (also ${env.PREVIOUS_NOTICE_VERSION})` : ""));
     return res;
   }
 };
 
 // renewal-backend/worker/src/live.js
-var VERSIONS = { NOTICE_VERSION: "2026-12-30", CONSENT_COPY_VERSION: "assessment-v10", ASSESSMENT_VERSION: "2027-v10" };
+var VERSIONS = { NOTICE_VERSION: "2027-01-02", CONSENT_COPY_VERSION: "assessment-v10", ASSESSMENT_VERSION: "2027-v10", PREVIOUS_NOTICE_VERSION: "2026-12-30" };
 var live_default = { fetch: (request, env) => index_default.fetch(request, { ...env, ...VERSIONS }) };
 export {
   live_default as default

@@ -1,9 +1,10 @@
 /* Cookie banner, Cookie Settings and Google Analytics, on every page.
    Nothing from Google loads until the visitor accepts. The choice is kept in this browser for 180 days.
+   When the notice starts to cover more tracking, raise the number in KEY: people who accepted are asked again, and an earlier rejection still counts.
    Other scripts ask window.CrebrlConsent.allowed() before pushing any event. */
 (function () {
   var GTM_ID = 'GTM-WVHHJ79Q', GA_ID = 'G-49N9R8SLX9';
-  var KEY = 'crebrlai:renewal:cookie-choice:v1', LIFE = 180 * 86400000;
+  var KEY = 'crebrlai:renewal:cookie-choice:v2', EARLIER = 'crebrlai:renewal:cookie-choice:v1', LIFE = 180 * 86400000;
   var doc = document, root = doc.documentElement;
   var choice = null;      /* { analytics: boolean, until: ms } or null while undecided */
   var memoryOnly = false; /* storage refused the write: the choice lasts for this page only */
@@ -15,7 +16,12 @@
     return !!v && typeof v.analytics === 'boolean' && left > 0 && left <= LIFE + 60000;
   }
   function read() {
-    try { var v = JSON.parse(localStorage.getItem(KEY)); return valid(v) ? v : null; } catch (e) { return null; }
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY));
+      if (valid(v)) return v;
+      v = JSON.parse(localStorage.getItem(EARLIER));
+      return valid(v) && !v.analytics ? v : null;
+    } catch (e) { return null; }
   }
   function allowed() { return !!choice && valid(choice) && choice.analytics === true; }
 
@@ -70,10 +76,10 @@
   function save(on) {
     choice = { analytics: on, until: Date.now() + LIFE };
     var stale = false;
-    try { localStorage.setItem(KEY, JSON.stringify(choice)); memoryOnly = false; }
+    try { localStorage.setItem(KEY, JSON.stringify(choice)); localStorage.removeItem(EARLIER); memoryOnly = false; }
     catch (e) {
       memoryOnly = true;
-      try { localStorage.removeItem(KEY); } catch (err) {}
+      try { localStorage.removeItem(KEY); localStorage.removeItem(EARLIER); } catch (err) {}
       try { stale = !!localStorage.getItem(KEY); } catch (err) {}
     }
     var fromFooter = opener === footerButton;

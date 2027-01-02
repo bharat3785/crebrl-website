@@ -6,7 +6,7 @@
    Holds no visitor data itself and never logs request bodies.
 
    Secrets (wrangler secret put):  SESSION_SECRET, BACKEND_SECRET, BACKEND_URL, TURNSTILE_SECRET
-   Settings (wrangler.jsonc vars): NOTICE_VERSION, CONSENT_COPY_VERSION, ASSESSMENT_VERSION */
+   Settings (wrangler.jsonc vars): NOTICE_VERSION, CONSENT_COPY_VERSION, ASSESSMENT_VERSION, and PREVIOUS_NOTICE_VERSION while a notice change is rolled out */
 
 import '../../../assets/js/business-email.js';
 const businessEmail = globalThis.CrebrlBusinessEmail;
@@ -151,8 +151,9 @@ async function start(request, env, tab) {
     session: await hmac(env.SESSION_SECRET, `tab:${id}.${tab}`),
     key: await hmac(env.SESSION_SECRET, `key:${key}`),
     fingerprint: await hmac(env.SESSION_SECRET, `start:${JSON.stringify(entry)}`),
-    /* an identical retry is honoured even if the wording has changed since */
-    current: entry.consent_copy_version === env.CONSENT_COPY_VERSION && entry.notice_version === env.NOTICE_VERSION && entry.assessment_version === env.ASSESSMENT_VERSION,
+    /* an identical retry is honoured even if the wording has changed since.
+       The notice before this one is still accepted, for pages opened before the change; the record keeps the version that person saw */
+    current: entry.consent_copy_version === env.CONSENT_COPY_VERSION && [env.NOTICE_VERSION, env.PREVIOUS_NOTICE_VERSION].includes(entry.notice_version) && entry.assessment_version === env.ASSESSMENT_VERSION,
     entry
   });
   const replayed = out.status === 200;
@@ -204,7 +205,7 @@ export default {
   async fetch(request, env) {
     const res = await answer(request, env);
     /* the versions this Worker accepts, so a mismatch with the page can be seen from outside; they are public on the page */
-    res.headers.set('X-Renewal-Versions', [env.NOTICE_VERSION, env.CONSENT_COPY_VERSION, env.ASSESSMENT_VERSION].join(' '));
+    res.headers.set('X-Renewal-Versions', [env.NOTICE_VERSION, env.CONSENT_COPY_VERSION, env.ASSESSMENT_VERSION].join(' ') + (env.PREVIOUS_NOTICE_VERSION ? ` (also ${env.PREVIOUS_NOTICE_VERSION})` : ''));
     return res;
   }
 };

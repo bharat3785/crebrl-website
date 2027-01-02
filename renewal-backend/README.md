@@ -69,7 +69,7 @@ Production without the GitHub connection:
 3. Settings > Domains & Routes: add the route `crebrl.ai/api/*`, then disable `workers.dev` and preview URLs. Under Observability, turn Workers Logs off.
 4. This version has no request limit of its own. Add a Cloudflare rate limiting rule for URI Path contains `/api/v1/renewal-assessments`: 20 requests in 10 seconds per IP address, then block.
 5. After a code change or a new notice date, build and paste again, then publish the pages. The versions are in the file; variables with those names in the settings are ignored.
-6. Before and after publishing, compare the `X-Renewal-Versions` header of any API answer with the `data-*-version` attributes on the assessment page. They must match, or every start is refused.
+6. Before and after publishing, compare the `X-Renewal-Versions` header of any API answer with the `data-*-version` attributes on the assessment page. They must match, or every start is refused. `(also …)` names the earlier notice that is still accepted.
 
 Production answers only on `crebrl.ai/api/*`. The rest of the site stays on GitHub Pages.
 
@@ -88,7 +88,7 @@ Keep Cloudflare's **Google tag gateway** off for crebrl.ai. It adds its own copy
 
 ## Changing the wording
 
-The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version. Publish the pages and the Worker together: the Worker refuses a submission that names another version.
+The notice version, consent wording version and assessment version must be the same in `resources/contract-renewal-checklist-2027/assessment.html`, in both blocks of `worker/wrangler.jsonc`, and in `worker/src/live.js` and `worker/src/staging.js`. The notice version is also in `privacy.html` and `assets/js/site.js`. The tests check this. Git history is the archive of each version. Update the Worker first, then publish the pages. `PREVIOUS_NOTICE_VERSION` holds the notice date before this one, so pages opened earlier keep working during the switch. The Worker refuses any other version. If the notice starts to cover more tracking, also raise the number in `KEY` in `assets/js/consent.js`, so people who accepted analytics are asked again.
 
 ## Deletion requests
 
